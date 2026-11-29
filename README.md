@@ -103,7 +103,7 @@ pre-commit run --all-files
 | Role | 说明 |
 |------|------|
 | host-facts | 机器判定（`mac_family` / `mac_is_vm` / `mac_is_always_on`）；不装任何软件 |
-| homebrew | 通用 Homebrew 包与 GUI 应用：git、curl、wget、jq、ripgrep、fd、tree、htop、docker、ffmpeg、gh、gnupg、tmux；cask 含 claude、gemini、pearcleaner、sublime-text、visual-studio-code（chatgpt 归 codex role）；`brew upgrade` 失败时记录下来、在 play 末尾才报错，不阻断后面的 role |
+| homebrew | 通用 Homebrew 包与 GUI 应用：git、curl、wget、jq、ripgrep、fd、tree、htop、docker、ffmpeg、gh、gnupg；cask 含 claude、gemini、pearcleaner、sublime-text、visual-studio-code（chatgpt 归 codex role）；`brew upgrade` 失败时记录下来、在 play 末尾才报错，不阻断后面的 role |
 | github | gh CLI（brew）；若环境中有 `GITHUB_TOKEN`（由 `gh-token-fleet` 写入 `~/.zshenv`，不再来自 `.env`），另外配置 SSH key 与 git 签名 |
 | shell | 默认 zsh 的基础配置：brew 装 starship、zoxide、fzf；`~/.config/zsh/` 设历史记录、补全与三者的 hook；登录 shell 设为 `/bin/zsh`；并从 oh-my-zsh 迁移（去掉其模板与 `~/.oh-my-zsh`，卸载 atuin） |
 | omarchy | 从 Omarchy 移植的 shell 环境（bash → zsh）：aliases、envs、fns、`try` 与 Omarchy 的 `starship.toml`；brew 装 eza、bat、neovim、try、gum（依赖 shell） |
@@ -166,7 +166,7 @@ pre-commit run --all-files
 | spotlight-exclusions | 把 `~/github.com`、`~/ghe.com`（存在的才加）写进 Spotlight 隐私列表（`/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist` 的 `Exclusions`，即系统设置 > Spotlight > 搜索隐私），有新增时重启 mds 并确认未被丢弃 |
 | moshi | tap `rjyo/moshi` + brew `moshi-hook`，并通过 brew services 常驻；tag `agent-multiplexer` |
 | zellij | 终端复用器（brew `zellij`）；tag `terminal-multiplexer` |
-| tmux | 终端复用器（brew `tmux`）；tag `terminal-multiplexer`（`homebrew` 的通用包列表中也有，两处都是 `state: latest`，重复无害） |
+| tmux | 终端复用器，`brew install --HEAD tmux`：稳定版 3.8 没有 OSC 7501 的 `pane_program_state`，super-advisor 的 tmux 模式需要它；版本已是 `next-` 或 ≥ 3.9 时不动（Q324）；tag `terminal-multiplexer` |
 | herdr | 用 `npx skills add herdrdev/herdr` 安装 herdr skill，并以相对符号链接接入 `~/.claude/skills`；并用 herdr-rename-hook skill 的 `install.sh` 接上 `/rename` 钩子（Claude Code 与 Codex 的 `/rename` 同步成 Herdr 的 agent、pane 和 tab 名）；tag `terminal-multiplexer` |
 
 ### 仅限常驻开机的机器

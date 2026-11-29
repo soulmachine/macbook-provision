@@ -197,7 +197,6 @@
       - ffmpeg
       - gh
       - gnupg
-      - tmux
     state: latest
 
 # The global filter `git lfs install` writes; without it a clone checks out LFS pointers, not the files
