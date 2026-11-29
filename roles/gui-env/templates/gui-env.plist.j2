@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key><string>me.soulmachine.gui-env</string>
+	<!-- zsh reads ~/.zshenv on every start, so the values come from there and none is stored here. -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/zsh</string>
+		<string>-c</string>
+		<string>for v in {{ gui_env_vars | join(' ') }}; do [ -n "${(P)v}" ] &amp;&amp; launchctl setenv "$v" "${(P)v}"; done; true</string>
+	</array>
+	<!-- At login, and again whenever ~/.zshenv changes, so a rotated key reaches the next app launch. -->
+	<key>RunAtLoad</key><true/>
+	<key>WatchPaths</key>
+	<array>
+		<string>{{ lookup('env', 'HOME') }}/.zshenv</string>
+	</array>
+</dict>
+</plist>

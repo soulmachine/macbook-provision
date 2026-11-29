@@ -62,6 +62,7 @@
       tags: [agent-multiplexer]
     - role: orca
       tags: [agent-multiplexer]
+    - gui-env
     - ghostty
     - cmux
     - obsidian

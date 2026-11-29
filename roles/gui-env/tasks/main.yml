@@ -1,0 +1,40 @@
+---
+# GUI apps read no shell file, so an app such as T3 Code started from the Dock or at login lacks the
+# CLIProxyAPI gateway's variables, and its Codex threads fail with "Missing environment variable:
+# `CLIPROXY_API_KEY`". This LaunchAgent copies them from ~/.zshenv into the launchd user session
+# with `launchctl setenv`, at login and on each ~/.zshenv change. An app already running keeps the
+# environment it started with. macOS only: a Linux service gets its environment from its unit.
+
+- name: Ensure the system and user facts are gathered
+  ansible.builtin.setup:
+    gather_subset: min
+  when: ansible_facts['system'] is not defined or ansible_facts['user_uid'] is not defined
+
+- name: Install the gui-env LaunchAgent
+  ansible.builtin.template:
+    src: gui-env.plist.j2
+    dest: "{{ lookup('env', 'HOME') }}/Library/LaunchAgents/me.soulmachine.gui-env.plist"
+    mode: "0644"
+  vars:
+    gui_env_vars: [CLIPROXY_API_KEY, CLIPROXY_BASE_URL]
+  register: _gui_env_plist
+  when: ansible_facts['system'] == 'Darwin'
+
+- name: Check whether the gui-env LaunchAgent is loaded
+  ansible.builtin.command: launchctl print gui/{{ ansible_facts['user_uid'] }}/me.soulmachine.gui-env
+  register: _gui_env_loaded
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_facts['system'] == 'Darwin'
+
+# A changed plist is only re-read on a fresh bootstrap, so it is booted out first.
+- name: Load or reload the gui-env LaunchAgent
+  ansible.builtin.shell: >-
+    {% if _gui_env_loaded.rc == 0 %}launchctl bootout gui/{{ ansible_facts['user_uid'] }}/me.soulmachine.gui-env;{% endif %}
+    launchctl bootstrap gui/{{ ansible_facts['user_uid'] }}
+    {{ lookup('env', 'HOME') }}/Library/LaunchAgents/me.soulmachine.gui-env.plist
+  when:
+    - ansible_facts['system'] == 'Darwin'
+    - _gui_env_loaded.rc != 0 or _gui_env_plist.changed
+  changed_when: true

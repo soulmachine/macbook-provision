@@ -3365,3 +3365,13 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Justification:** A hand install would not hold: the role and the common package list both set tmux to the latest stable every night. The gate makes the role a no-op once a host has the build, and again once a stable 3.9 arrives, so no host rebuilds nightly. An unpinned HEAD means each host gets the commit of its install day; pinning one would need a bump on every upstream fix, for a build meant to last only until the release. A running tmux server keeps its old binary until it exits, and a new client may refuse to attach to it.
 **Outcome:** applied
 **Ref:** `roles/tmux/tasks/main.yml`; OpenSWE/skills `skills/super-advisor/VERBS.md` (Gates)
+
+## Q325 — gui-env/launchd-session — tradeoff
+
+**Question:** T3 Code is a desktop app, so it reads no shell file and its Codex threads failed with "Missing environment variable: `CLIPROXY_API_KEY`". A hand `launchctl setenv` fixed it until the next reboot. How should every Mac give GUI apps the gateway's two variables?
+**Options considered:** an `EnvironmentVariables` key in a LaunchAgent that launches T3 Code / copy the key into a plist / a LaunchAgent that runs `launchctl setenv` from `~/.zshenv` at login and on each `~/.zshenv` change
+**Chosen:** The last, as a new Darwin-only role, `gui-env`, after `orca`. The job is `/bin/zsh -c`, which reads `~/.zshenv` by itself, so the plist names the variables and holds no value. `WatchPaths` on `~/.zshenv` re-runs it after a key rotation.
+**Decided-by:** human (persist the T3 gateway key, 2026-11-29); agent (the role, its trigger and its scope)
+**Justification:** T3 Code is not provisioned and may start from the Dock, a login item or a URL, so a launcher plist covers one path only; a copied key would sit at 0644 in `~/Library/LaunchAgents` and go stale at the next rotation. Verified on mac-mini-m2: the job sets both variables in `gui/<uid>`, a second run changes nothing, and T3 Code relaunched from launchd got the key and no inherited terminal variables. Two limits: an app that starts before the job at login keeps its empty environment until relaunched, and `open` or AppleScript `launch` from a terminal still hand the app that terminal's whole environment. No sync to ubuntu-provision or omarchy-provision: a Linux service takes its environment from its unit, and neither repo installs T3 Code.
+**Outcome:** applied
+**Ref:** `roles/gui-env/`, `main.yml`, README role table
