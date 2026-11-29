@@ -28,12 +28,15 @@
   check_mode: false
   when: ansible_facts['system'] == 'Darwin'
 
-# A changed plist is only re-read on a fresh bootstrap, so it is booted out first.
+# A changed plist is only re-read on a fresh bootstrap, so it is booted out first. The run that
+# RunAtLoad starts at a bootstrap made over ssh sets nothing in the GUI session (seen on m6 and
+# macbook-pro-m3), so the job is kickstarted once more, which does.
 - name: Load or reload the gui-env LaunchAgent
   ansible.builtin.shell: >-
     {% if _gui_env_loaded.rc == 0 %}launchctl bootout gui/{{ ansible_facts['user_uid'] }}/me.soulmachine.gui-env;{% endif %}
     launchctl bootstrap gui/{{ ansible_facts['user_uid'] }}
-    {{ lookup('env', 'HOME') }}/Library/LaunchAgents/me.soulmachine.gui-env.plist
+    {{ lookup('env', 'HOME') }}/Library/LaunchAgents/me.soulmachine.gui-env.plist &&
+    sleep 1 && launchctl kickstart -k gui/{{ ansible_facts['user_uid'] }}/me.soulmachine.gui-env
   when:
     - ansible_facts['system'] == 'Darwin'
     - _gui_env_loaded.rc != 0 or _gui_env_plist.changed
