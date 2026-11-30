@@ -3416,3 +3416,13 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Justification:** m6's plists hard-code `/Users/frank`, and m2's user is `frankdai`, so one symlinked file cannot serve both. Templates are this repo's existing pattern for per-host LaunchAgents. The reload is gated on content, not on `template`'s changed flag, because `template` reports changed when it replaces an identical symlink (tested), and a restart would drop live sessions. macbook-pro-m3 is excluded: coding-agent AGENTS.md says it sleeps and travels and runs no always-on job or service. The role's `agent-sync sync` also applies whatever else is pending; on m2 that was one duplicate cursor `orca-cli` skill link, which m6 no longer has. macOS-only: the Linux provisioning repos record it as not ported.
 **Outcome:** applied
 **Ref:** `roles/shared-mcp/`; coding-agent Q1324, `devops/jev-shared-server/PLAN.md`
+
+## Q330 — herdr/codex-pane-env — deviation
+
+**Question:** Codex 0.172 runs commands in a shared daemon (`codex app-server --managed-daemon`) that keeps the variables of the pane that started it, so a Codex worker's `mux whoami` (super-advisor) named another, often closed, pane. Where should the pane's own variables be passed?
+**Options considered:** leave it to the user's start command / widen `shell_environment_policy.inherit` in `~/.codex/config.toml` / have the `codex` shell function pass this pane's variables with `-c shell_environment_policy.set.<VAR>=…` (chosen)
+**Chosen:** The `codex` function in `roles/herdr/tasks/main.yml` passes `TERM_PROGRAM`, `HERDR_ENV`, `HERDR_PANE_ID`, `HERDR_TAB_ID`, `HERDR_WORKSPACE_ID`, `HERDR_SOCKET_PATH`, `TMUX` and `TMUX_PANE`, each only when set, on both its `codex` and `codex-origin` paths.
+**Decided-by:** human (Frank accepted option (c) of the super-advisor grill on 2026-11-30, and asked for a full live pair before release)
+**Justification:** `set` merges with the user's own table and does not widen `inherit`, so the model's shell gets no other variable; it is the same mechanism super-advisor's Codex advisor row uses. Tested in zsh and bash with a fake `codex`: the flags appear inside a pane and nothing is added outside one. Live on mac-mini-m2 with `codex -m deepseek-v4.1-flash`: a worker in Herdr and one in tmux each found their own pane and ran a full advisor pair to `stop the advisor`. Skills repo entry: super-advisor Q115.
+**Outcome:** applied
+**Ref:** `roles/herdr/tasks/main.yml`
