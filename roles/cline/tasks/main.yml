@@ -2,6 +2,7 @@
 # Cline's CLI (npm `cline`). `cliproxy-tier <host>` on mac-mini-m2 writes the gateway into cline's own
 # ~/.cline/data/settings/providers.json, beside the Cline account login (coding-agent Q1306,
 # ~/coding-agent/devops/cliproxyapi/gateway-policy.md).
+# Not on archs-mac-mini, ArchAuto's host (coding-agent Q1307). The gate lives here so it holds for a single-role run too.
 - name: Install cline from npm
   ansible.builtin.include_role:
     name: nodejs
@@ -9,3 +10,4 @@
   vars:
     nodejs_npm_package: cline
     nodejs_npm_cmd: cline
+  when: lookup('pipe', 'hostname -s') != 'archs-mac-mini'
