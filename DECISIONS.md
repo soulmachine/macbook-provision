@@ -3375,3 +3375,13 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Justification:** T3 Code is not provisioned and may start from the Dock, a login item or a URL, so a launcher plist covers one path only; a copied key would sit at 0644 in `~/Library/LaunchAgents` and go stale at the next rotation. Verified on mac-mini-m2: the job sets both variables in `gui/<uid>`, a second run changes nothing, and T3 Code relaunched from launchd got the key and no inherited terminal variables. The run that `RunAtLoad` starts at a bootstrap made over ssh set nothing on m6 and macbook-pro-m3, while a `launchctl kickstart -k` did, so the role kickstarts after each bootstrap. Two limits: an app that starts before the job at login keeps its empty environment until relaunched, and `open` or AppleScript `launch` from a terminal still hand the app that terminal's whole environment. No sync to ubuntu-provision or omarchy-provision: a Linux service takes its environment from its unit, and neither repo installs T3 Code.
 **Outcome:** applied
 **Ref:** `roles/gui-env/`, `main.yml`, README role table
+
+## Q326 — codex/shell-environment-policy — deviation
+
+**Question:** Should the codex role pin Codex's `shell_environment_policy.inherit` to `"all"` on every host, and how should it write the key?
+**Options considered:** every host, archs-mac-mini included / skip archs-mac-mini and keep its `"core"`; `community.general.ini_file` on the one key / `blockinfile` / a Python TOML merge.
+**Chosen:** every host, archs-mac-mini included. One `ini_file` task sets only `inherit = "all"` in `~/.codex/config.toml` at 0600 under `no_log`. The `[shell_environment_policy.set]` table and the `exclude`, `include_only` and `ignore_default_excludes` keys stay as each host has them. The value is hardcoded, with no variable.
+**Decided-by:** human
+**Justification:** On 2026-11-30, mac-mini-m2 already had `"all"` (set by hand), archs-mac-mini had `"core"`, and m6, mac-studio-m3 and macbook-pro-m3 had no table. Codex's docs give `"all"` as the default, so archs-mac-mini is the one host whose behavior changes. `core` isolates little there, because Codex runs commands in a login shell that reads `~/.zshenv`, where the dotenv role writes `.env`. `blockinfile` would add a second `[shell_environment_policy]` header on m2 and archs-mac-mini, which is invalid TOML. `ini_file` edits that one line in place, or appends the table when it is missing (tested on a copy of archs-mac-mini's file: one line changed, and the file still parses). Frank confirmed all five grilled questions ("yes to all").
+**Outcome:** applied
+**Ref:** `roles/codex/tasks/main.yml` in macbook-provision, ubuntu-provision and omarchy-provision
