@@ -91,7 +91,7 @@
 
 # --- the agent-sync Commons -------------------------------------------------------
 # Only google-workspace lives in the Commons; jev and jev-chrome reach codex and opencode through
-# jev-register-agents, still as stdio. `agent-sync mcp adopt` refuses while the agents' copies
+# coding-agent's jev-register-agents, which points them at the HTTP URLs where these LaunchAgents exist. `agent-sync mcp adopt` refuses while the agents' copies
 # differ, so the entry is set here and fanned out with `agent-sync sync`.
 - name: Read the agent-sync Commons
   ansible.builtin.slurp:
