@@ -3426,3 +3426,13 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Justification:** `set` merges with the user's own table and does not widen `inherit`, so the model's shell gets no other variable; it is the same mechanism super-advisor's Codex advisor row uses. Tested in zsh and bash with a fake `codex`: the flags appear inside a pane and nothing is added outside one. Live on mac-mini-m2 with `codex -m deepseek-v4.1-flash`: a worker in Herdr and one in tmux each found their own pane and ran a full advisor pair to `stop the advisor`. Skills repo entry: super-advisor Q115.
 **Outcome:** applied
 **Ref:** `roles/herdr/tasks/main.yml`
+
+## Q331 — herdr/cline-local-backend — deviation
+
+**Question:** Cline's TUI runs every session's commands in one shared hub daemon that keeps the variables of the pane that started it, so a Cline worker's `mux whoami` (super-advisor) named another pane. How should Cline be started in a Herdr or tmux pane?
+**Options considered:** leave it as is (Cline unsupported in super-advisor) / `CLINE_SESSION_BACKEND_MODE=local` / a `cline` shell function that adds `--data-dir ~/.cline/data` to a TUI start in a pane (chosen)
+**Chosen:** The `herdr` role defines `cline()` next to `codex()`. Inside a Herdr or tmux pane, a start with no arguments or with options only gets `--data-dir "$HOME/.cline/data"`; subcommands (`cline history`, `cline auth` …), prompt runs and starts outside a pane are unchanged.
+**Decided-by:** human (Frank accepted Q3 to Q6 of the super-advisor grill on 2026-11-30)
+**Justification:** Cline 3.0.76's TUI sets its backend to `auto` itself, so the environment variable is ignored; `--data-dir` turns on its sandbox, which forces a local backend, and at Cline's default folder keeps the login, settings and history. Subcommands reject the flag ("unknown option '--data-dir'"), so the function adds it to TUI starts only. Tested in zsh and bash with a fake `cline`. Live on mac-mini-m2: a Cline worker started through the function ran a full super-advisor pair in Herdr. Skills repo entry: super-advisor Q117.
+**Outcome:** applied
+**Ref:** `roles/herdr/tasks/main.yml`
