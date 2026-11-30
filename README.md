@@ -205,7 +205,7 @@ ioreg `BatteryInstalled` 的保守规则：那条规则要求硬件明确报告"
 | mac-mini-m6 | `Mac18,5`（M6） | Mac mini | **安装** |
 | mac-studio-m3 | `Mac15,14`（M3） | Mac Studio | **安装** |
 | dev-server-frank-lume | `VirtualMac2,1` | Apple Virtual Machine 1 | **安装**（虚拟机） |
-| franks-mac-mini-2018 | `Macmini8,1`（Intel） | Mac mini | **安装** |
+| franks-mac-mini-2018 | `Macmini8,1`（Intel） | Mac mini | **安装**（此后改装为 Linux 主机 mac-mini-2018-omarchy，不再跑本 repo） |
 | macbook-pro-m3 | `Mac15,6`（M3 Pro） | MacBook Pro | 跳过（MacBook） |
 | macbook-pro-nickel | `Mac17,2`（M5） | MacBook Pro | 跳过（MacBook） |
 
@@ -246,7 +246,7 @@ ioreg `BatteryInstalled` 的保守规则：那条规则要求硬件明确报告"
 `codex` 不单独装（既不用 cask 也不用 npm）是刻意的：ChatGPT.app 里本来就带了一份并会自更新；
 codex cask 每次升级都会运行 `codex completion`，在部分主机上这次首次启动会卡在没人点的
 Gatekeeper 弹窗上（DECISIONS Q197）。role 会先装 `chatgpt` cask、再卸载旧的 codex cask。
-`chatgpt` cask 有 Intel（x64）版，codex 在包里的路径相同，所以 mac-mini-2018 也一样处理（DECISIONS Q200）。
+`chatgpt` cask 有 Intel（x64）版，codex 在包里的路径相同，所以 Intel Mac 也一样处理（DECISIONS Q200）。
 role 表里的「依赖 nodejs」指的是运行期依赖，不是安装渠道。
 
 #### 每次运行都会被覆盖的配置文件

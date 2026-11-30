@@ -131,7 +131,7 @@
 #
 # `upgrade_all` is OFF on x86_64. Homebrew stopped shipping Intel bottles (it
 # says so itself: "Homebrew no longer builds bottles for this configuration"),
-# so on mac-mini-2018 a blanket upgrade builds formulae like `rust` FROM SOURCE
+# so on an Intel Mac a blanket upgrade builds formulae like `rust` FROM SOURCE
 # — hours of CPU, nightly, for a machine that is upgraded rather than used to
 # build. Homebrew is not broken there and this is not an architecture gate on
 # the role: `update_homebrew` still runs, the install tasks below still work,
