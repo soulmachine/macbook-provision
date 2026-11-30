@@ -13,9 +13,17 @@
     state: present
     install_options: adopt
 
-- name: Link codex to the copy inside ChatGPT.app
+# A host that runs Codex's managed app-server daemon has a standalone package, and each of its
+# auto-updates re-links ~/.local/bin/codex to that package. There the role uses the same target as
+# the updater, so the two stop undoing each other every night (DECISIONS Q328).
+- name: Find the standalone Codex package that the app-server daemon updates
+  ansible.builtin.stat:
+    path: "{{ codex_standalone_cli }}"
+  register: codex_standalone
+
+- name: Link codex to the standalone package, else to the copy inside ChatGPT.app
   ansible.builtin.file:
-    src: "{{ codex_chatgpt_cli }}"
+    src: "{{ codex_standalone.stat.exists | ternary(codex_standalone_cli, codex_chatgpt_cli) }}"
     dest: "{{ lookup('env', 'HOME') }}/.local/bin/codex"
     state: link
     force: true

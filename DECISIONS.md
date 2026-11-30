@@ -3395,3 +3395,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Justification:** Only `copilot` sits in both `~/.local/bin` and mise's shims on mac-mini-m2, so the fix belongs to the role whose command collides. A separate tagged line keeps one owner per line: the copilot role cannot edit the mise line, because the mise regexp `^export PATH=".*mise/shims.*"$` would match it and each role would undo the other. The mise role runs first in `main.yml`, so `insertafter` finds its line. Verified on mac-mini-m2: `zsh -lc`, `zsh -lic`, `zsh -c` and `bash -lc` all resolve `~/.local/bin/copilot`, a second run changes nothing, and `copilot -p` answers through the gateway. The older interactive `.zshrc` line stays in the mise role, because it must follow `mise activate`. No check task. Other hosts get it at their next provision run.
 **Outcome:** applied
 **Ref:** `roles/copilot/tasks/main.yml`
+
+## Q328 — codex/standalone-link — deviation
+
+**Question:** On a host where Codex's managed app-server daemon keeps a standalone package, should `~/.local/bin/codex` point to that package or to ChatGPT.app?
+**Options considered:** link to the standalone package when it exists / make the daemon's updates daemon-only (`CODEX_INSTALL_DAEMON_ONLY=1`) so they leave `~/.local/bin` alone / leave the two re-linking it every day.
+**Chosen:** link to the standalone package when one exists. The role now stats `~/.codex/packages/standalone/current/bin/codex` and links `~/.local/bin/codex` there when the file is present, and to ChatGPT.app otherwise.
+**Decided-by:** human
+**Justification:** On mac-mini-m2 the daemon's `pid-update-loop` (running since 2026-11-03) runs `chatgpt.com/codex/install.sh` without the daemon-only flag. That installer's `update_visible_command` re-links `~/.local/bin/codex` to the `current` path. The role linked it back each night, so `codex` flipped between 0.172.0 and 0.171.0-alpha. Using the updater's own target ends that. On 2026-11-30, only m2 had the package; m6 has a daemon-only `app-server-daemon` folder, so it keeps the ChatGPT.app link. Frank chose this option ("a"). macOS-only: the Linux provisioning repos install codex with npm and have no link, so there is nothing to sync.
+**Outcome:** applied
+**Ref:** `roles/codex/tasks/main.yml`, `roles/codex/vars/main.yml`
+**Supersedes:** Q197 — partly: ChatGPT.app stays the source wherever there is no standalone package
