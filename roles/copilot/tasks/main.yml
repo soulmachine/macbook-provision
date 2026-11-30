@@ -9,3 +9,17 @@
   vars:
     nodejs_npm_package: "@github/copilot"
     nodejs_npm_cmd: copilot
+
+# The npm install also gives copilot a mise shim, and the mise role prepends mise's shims in
+# .zprofile and .profile, ahead of ~/.local/bin. So login shells that are not interactive
+# (`zsh -lc`, `bash -lc`, daemons) ran that binary and skipped the gateway shim. This line, right
+# after the mise one, puts ~/.local/bin back in front. Interactive zsh: the mise role's .zshrc line.
+- name: Keep the gateway copilot shim ahead of mise's in login shells
+  ansible.builtin.lineinfile:
+    path: "{{ lookup('env', 'HOME') }}/{{ item }}"
+    regexp: '^export PATH="\$HOME/\.local/bin:\$PATH"\s+# copilot role'
+    line: 'export PATH="$HOME/.local/bin:$PATH"  # copilot role: gateway shim wins over the mise shim'
+    insertafter: '^export PATH=".*mise/shims.*"$'
+    create: true
+    mode: "0644"
+  loop: [.zprofile, .profile]
