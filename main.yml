@@ -172,3 +172,10 @@
         msg: "{{ orca_serve_down }}"
       when: orca_serve_down is defined
       tags: [agent-multiplexer]
+
+    # Deferred like the ones above: jev is unpinned, and a bad push that keeps it down is no
+    # reason to skip tailscale and the roles after shared-mcp.
+    - name: Fail when a shared MCP server is down
+      ansible.builtin.fail:
+        msg: "{{ shared_mcp_down }}"
+      when: shared_mcp_down is defined
