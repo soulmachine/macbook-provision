@@ -4,7 +4,7 @@
 # cask ran `codex completion` on every upgrade, and on some hosts that first launch stopped on
 # a Gatekeeper prompt nobody was there to click (2026-10-08, DECISIONS Q197). bin/codex is the
 # entrypoint the bundle's codex-package.json names. The cask has an Intel (x64) build with
-# codex at the same path, so this runs on every host, mac-mini-2018 included (DECISIONS Q200).
+# codex at the same path, so this runs on Intel Macs too (DECISIONS Q200).
 # --adopt takes over a ChatGPT.app installed by hand instead of failing on "already an App";
 # the cask sets auto_updates, so brew adopts it without comparing versions.
 - name: Install ChatGPT.app, which carries the Codex CLI
