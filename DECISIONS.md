@@ -3406,3 +3406,13 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/codex/tasks/main.yml`, `roles/codex/vars/main.yml`
 **Supersedes:** Q197 — partly: ChatGPT.app stays the source wherever there is no standalone package
+
+## Q329 — shared-mcp/role — deviation
+
+**Question:** How should provisioning install the shared loopback-HTTP MCP servers (google-workspace 8765, jev 8766, jev-chrome 8767) that m6 got by hand on 2026-11-30, and on which hosts?
+**Options considered:** symlink the plists from coding-agent `devops/jev-shared-server/launchd/`, as the launchd ledger's convention says / render them from role templates, as `gui-env` and `codex-plugin-retrust` do; hosts m6 + m2 / all three control-plane Macs.
+**Chosen:** A new `shared-mcp` role that renders the three plists from templates into `~/Library/LaunchAgents` (real files), reloads a job only when it is not loaded or its content checksum changed, waits for each port, then switches Claude Code's user-scope entries with `claude mcp add --transport http` and the agent-sync Commons `google-workspace` entry, followed by `agent-sync sync`. It is gated by `hostname -s` to mac-mini-m6 and mac-mini-m2. On m6 it replaced the hand-made symlinks with byte-identical files, so no service restarted. The coding-agent copies were deleted, so the templates are the one source.
+**Decided-by:** agent
+**Justification:** m6's plists hard-code `/Users/frank`, and m2's user is `frankdai`, so one symlinked file cannot serve both. Templates are this repo's existing pattern for per-host LaunchAgents. The reload is gated on content, not on `template`'s changed flag, because `template` reports changed when it replaces an identical symlink (tested), and a restart would drop live sessions. macbook-pro-m3 is excluded: coding-agent AGENTS.md says it sleeps and travels and runs no always-on job or service. The role's `agent-sync sync` also applies whatever else is pending; on m2 that was one duplicate cursor `orca-cli` skill link, which m6 no longer has. macOS-only: the Linux provisioning repos record it as not ported.
+**Outcome:** applied
+**Ref:** `roles/shared-mcp/`; coding-agent Q1324, `devops/jev-shared-server/PLAN.md`

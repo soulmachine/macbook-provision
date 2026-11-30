@@ -1,0 +1,133 @@
+---
+# --- the LaunchAgents -----------------------------------------------------------
+# follow: m6's first copies were symlinks into ~/coding-agent. `template` replaces a link with a
+# file and reports changed even when the content is the same, so the reload below is gated on
+# this content checksum, not on the template result.
+- name: Read the LaunchAgents' current content
+  ansible.builtin.stat:
+    path: "{{ shared_mcp_home }}/Library/LaunchAgents/{{ item.label }}.plist"
+    follow: true
+  loop: "{{ shared_mcp_servers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _shared_mcp_before
+
+- name: Install the LaunchAgents
+  ansible.builtin.template:
+    src: "{{ item.template }}"
+    dest: "{{ shared_mcp_home }}/Library/LaunchAgents/{{ item.label }}.plist"
+    mode: "0644"
+  loop: "{{ shared_mcp_servers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _shared_mcp_plists
+
+- name: Check which LaunchAgents are loaded
+  ansible.builtin.shell: launchctl print "gui/$(id -u)/{{ item.label }}" >/dev/null
+  loop: "{{ shared_mcp_servers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _shared_mcp_loaded
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# kickstart -k would reuse the loaded definition, so a changed plist is booted out and bootstrapped.
+# A bootstrap right after a bootout can fail with error 5 while launchd finishes, hence the retries.
+- name: Load a LaunchAgent that is new or whose content changed
+  ansible.builtin.shell: |
+    {% if item.2.rc == 0 %}launchctl bootout "gui/$(id -u)/{{ item.0.item.label }}"{% endif %}
+
+    for i in 1 2 3 4 5; do
+      launchctl bootstrap "gui/$(id -u)" "{{ shared_mcp_home }}/Library/LaunchAgents/{{ item.0.item.label }}.plist" && exit 0
+      sleep 3
+    done
+    exit 1
+  loop: "{{ _shared_mcp_plists.results | zip(_shared_mcp_before.results, _shared_mcp_loaded.results) | list }}"
+  loop_control:
+    label: "{{ item.0.item.name }}"
+  when: item.2.rc != 0 or item.1.stat.checksum | default('') != item.0.checksum | default('')
+  changed_when: true
+
+# The clients switch only once a server answers, so a broken service never strands new sessions
+# on a dead URL. The first start of jev builds it from git, which takes a while.
+- name: Wait for each server on loopback
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ item.port }}"
+    timeout: 180
+  loop: "{{ shared_mcp_servers }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# --- Claude Code ----------------------------------------------------------------
+# `claude mcp`, never a hand edit: Claude Code rewrites ~/.claude.json continuously. jev-fleet-host.py
+# in coding-agent devops/jev/ also registers these URLs on a host with the jev LaunchAgent.
+- name: Read Claude Code's user-scope entries
+  ansible.builtin.command: claude mcp get {{ item.name }}
+  loop: "{{ shared_mcp_servers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _shared_mcp_claude
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Back up ~/.claude.json before the first switch
+  ansible.builtin.command: cp -cp {{ shared_mcp_home }}/.claude.json {{ shared_mcp_home }}/.claude.json.bak-shared-mcp
+  args:
+    creates: "{{ shared_mcp_home }}/.claude.json.bak-shared-mcp"
+  when: _shared_mcp_claude.results | rejectattr('stdout', 'search', 'http://127.0.0.1:[0-9]+/mcp') | list | length > 0
+
+- name: Point Claude Code at the shared servers
+  ansible.builtin.shell: >-
+    claude mcp remove -s user {{ item.item.name }} >/dev/null 2>&1;
+    claude mcp add --transport http -s user {{ item.item.name }} http://127.0.0.1:{{ item.item.port }}/mcp
+  loop: "{{ _shared_mcp_claude.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: ('http://127.0.0.1:' ~ item.item.port ~ '/mcp') not in item.stdout
+  changed_when: true
+
+# --- the agent-sync Commons -------------------------------------------------------
+# Only google-workspace lives in the Commons; jev and jev-chrome reach codex and opencode through
+# jev-register-agents, still as stdio. `agent-sync mcp adopt` refuses while the agents' copies
+# differ, so the entry is set here and fanned out with `agent-sync sync`.
+- name: Read the agent-sync Commons
+  ansible.builtin.slurp:
+    src: "{{ shared_mcp_home }}/.agents/mcp.json"
+  register: _shared_mcp_commons_raw
+  failed_when: false
+  no_log: true
+
+- name: Compute the Commons with the shared google-workspace entry
+  ansible.builtin.set_fact:
+    _shared_mcp_commons: "{{ _commons }}"
+    _shared_mcp_commons_new: >-
+      {{ _commons | combine({'mcpServers': (_commons.mcpServers | default({}))
+         | combine({'google-workspace': {'type': 'http', 'url': 'http://127.0.0.1:8765/mcp'}})}) }}
+  vars:
+    _commons: "{{ (_shared_mcp_commons_raw.content | default('e30=') | b64decode | trim or '{}') | from_json }}"
+  no_log: true
+
+- name: Switch the Commons and fan it out
+  when: _shared_mcp_commons != _shared_mcp_commons_new
+  block:
+    - name: Back up the Commons and the agent configs it rewrites
+      ansible.builtin.shell: |
+        for f in {{ shared_mcp_backups | map('regex_replace', '^', shared_mcp_home ~ '/') | join(' ') }}; do
+          [ -e "$f" ] && [ ! -e "$f.bak-shared-mcp" ] && cp -cp "$f" "$f.bak-shared-mcp"
+        done
+        true
+      changed_when: true
+
+    - name: Write the Commons
+      ansible.builtin.copy:
+        dest: "{{ shared_mcp_home }}/.agents/mcp.json"
+        content: "{{ _shared_mcp_commons_new | to_nice_json(indent=2) }}\n"
+        mode: "0644"
+      no_log: true
+
+    - name: Fan the Commons out to the agents
+      ansible.builtin.command: agent-sync sync
+      changed_when: true

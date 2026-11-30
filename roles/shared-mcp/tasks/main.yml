@@ -1,0 +1,8 @@
+---
+# One shared loopback-HTTP server per MCP tool per host, instead of one stdio copy per agent
+# session: google-workspace (8765), jev headless (8766), jev-chrome attached (8767). On m6, 37
+# stdio copies held 2.7 GB the day swap filled the disk (coding-agent Q1290). Plan and rollout:
+# ~/coding-agent/devops/jev-shared-server/PLAN.md. The gate lives here so a single-role run obeys it.
+- name: Run the shared MCP servers on an always-on control-plane Mac
+  ansible.builtin.include_tasks: install.yml
+  when: lookup('pipe', 'hostname -s') in shared_mcp_hosts

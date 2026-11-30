@@ -57,6 +57,7 @@
     - agent-desktop
     - browseros-neo
     - hindsight
+    - shared-mcp
     - ponytail
     - pstack
     - role: paseo

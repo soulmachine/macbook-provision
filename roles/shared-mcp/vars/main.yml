@@ -1,0 +1,23 @@
+---
+# Only the two always-on control-plane Macs. macbook-pro-m3 sleeps and travels, and runs no
+# always-on job (coding-agent AGENTS.md). Keyed by `hostname -s`.
+shared_mcp_hosts:
+  - mac-mini-m6
+  - mac-mini-m2
+
+shared_mcp_home: "{{ lookup('env', 'HOME') }}"
+
+# Ports are coding-agent Q1324. google-workspace keeps 8765 because it is also its Google OAuth
+# redirect (http://localhost:8765/oauth2callback); never move it.
+shared_mcp_servers:
+  - {name: google-workspace, label: me.soulmachine.google-workspace-mcp, template: google-workspace-mcp.plist.j2, port: 8765}
+  - {name: jev, label: me.soulmachine.jev, template: jev.plist.j2, port: 8766, browser: headless}
+  - {name: jev-chrome, label: me.soulmachine.jev-chrome, template: jev.plist.j2, port: 8767, browser: attached}
+
+# Agent configs that `agent-sync sync` rewrites from the Commons. They hold keys (mode 600), so
+# they are copied with `cp -cp` once before the first switch.
+shared_mcp_backups:
+  - .agents/mcp.json
+  - .codex/config.toml
+  - .config/opencode/opencode.json
+  - .cursor/mcp.json

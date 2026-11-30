@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>{{ item.label }}</string>
+  <!-- Port 8765 is also the OAuth redirect (http://localhost:8765/oauth2callback); do not move it. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string><string>-lc</string>
+    <string>exec $HOME/.local/bin/uvx workspace-mcp==2.0.1 --single-user --tools gmail calendar --transport streamable-http</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>GOOGLE_CLIENT_SECRET_PATH</key><string>{{ shared_mcp_home }}/.google_workspace_mcp/client_secret.json</string>
+    <key>USER_GOOGLE_EMAIL</key><string>soulmachine@gmail.com</string>
+    <key>WORKSPACE_MCP_PORT</key><string>{{ item.port }}</string>
+    <key>WORKSPACE_MCP_HOST</key><string>127.0.0.1</string>
+    <key>ALLOWED_FILE_DIRS</key><string>{{ shared_mcp_home }}</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>StandardOutPath</key><string>{{ shared_mcp_home }}/Library/Logs/google-workspace-mcp.log</string>
+  <key>StandardErrorPath</key><string>{{ shared_mcp_home }}/Library/Logs/google-workspace-mcp.log</string>
+</dict>
+</plist>
