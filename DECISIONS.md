@@ -3444,6 +3444,6 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Chosen:** In the always-on plugin block, the role reads `paseo plugin status better-paseo --json`. If it is not `running` (rc 1 = not configured, or disabled/errored), it runs `paseo plugin add roundreddot/better-paseo`; otherwise `paseo plugin update better-paseo --yes --json`, with `changed` from a diff of `installation.currentRevision`.
 **Decided-by:** human (the install-or-update rule), agent (`--yes`, the revision diff, the always-on-only placement)
 **Justification:** The user chose to track upstream for this plugin. `update` asks for review without `--yes`, which would hang an unattended play. The revision diff follows the repo's "diff state, don't grep output" rule. Placing it beside paseo-bots keeps it behind `pluginsEnabled` and a running daemon. Q192 still holds for paseo-bots.
-**Outcome:** pending
+**Outcome:** applied — on mac-mini-m2 the plugin was already running, so the role took the update path (`outcome: current`) and the play changed nothing; the install path was not run live, because every reachable always-on host already ran the plugin. Ported to ubuntu-provision and omarchy-provision.
 **Ref:** `roles/paseo/tasks/main.yml`
 **Supersedes:** —
