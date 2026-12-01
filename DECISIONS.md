@@ -3436,3 +3436,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Justification:** Cline 3.0.76's TUI sets its backend to `auto` itself, so the environment variable is ignored; `--data-dir` turns on its sandbox, which forces a local backend, and at Cline's default folder keeps the login, settings and history. Subcommands reject the flag ("unknown option '--data-dir'"), so the function adds it to TUI starts only. Tested in zsh and bash with a fake `cline`. Live on mac-mini-m2: a Cline worker started through the function ran a full super-advisor pair in Herdr. Skills repo entry: super-advisor Q117.
 **Outcome:** applied
 **Ref:** `roles/herdr/tasks/main.yml`
+
+## Q332 — paseo/better-paseo-tracks-upstream — deviation
+
+**Question:** The user asked the paseo role to install the `better-paseo` plugin and to update it when it is already running. Q192 keeps paseo-bots install-only, because each `paseo plugin update` trusts new unsandboxed code. Should better-paseo follow Q192?
+**Options considered:** install only, like paseo-bots / install when not running, else `paseo plugin update --yes` every play (chosen)
+**Chosen:** In the always-on plugin block, the role reads `paseo plugin status better-paseo --json`. If it is not `running` (rc 1 = not configured, or disabled/errored), it runs `paseo plugin add roundreddot/better-paseo`; otherwise `paseo plugin update better-paseo --yes --json`, with `changed` from a diff of `installation.currentRevision`.
+**Decided-by:** human (the install-or-update rule), agent (`--yes`, the revision diff, the always-on-only placement)
+**Justification:** The user chose to track upstream for this plugin. `update` asks for review without `--yes`, which would hang an unattended play. The revision diff follows the repo's "diff state, don't grep output" rule. Placing it beside paseo-bots keeps it behind `pluginsEnabled` and a running daemon. Q192 still holds for paseo-bots.
+**Outcome:** pending
+**Ref:** `roles/paseo/tasks/main.yml`
+**Supersedes:** —

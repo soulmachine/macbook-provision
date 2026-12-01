@@ -67,5 +67,14 @@ kills the daemon's running agents. Both steps wait for the daemon to be running.
 plugin only when `paseo plugin ls` lacks it and never runs `paseo plugin update`, because each update
 trusts new code. Run that by hand.
 
+## The better-paseo plugin on always-on Macs
+
+The role also manages `better-paseo` (DECISIONS Q332), in the same block, after paseo-bots. It reads
+`paseo plugin status better-paseo --json`. If the plugin is not `running` (absent, disabled or
+errored), it runs `paseo plugin add roundreddot/better-paseo`. If it is running, it runs
+`paseo plugin update better-paseo --yes`, and reports a change only when `installation.currentRevision`
+differs after the update. Unlike paseo-bots, this plugin tracks upstream, by the user's choice. So each
+play trusts whatever new code upstream has pushed.
+
 `~/Library/LaunchAgents` is 700 on some hosts and 755 on others. The task that ensures the directory
 exists uses `mode: u+rwx`, so it changes neither.
