@@ -1,8 +1,4 @@
 ---
 # Folders under $HOME. Only those that exist are added; a new one gets added on the next run.
-<<<<<<< Updated upstream
 spotlight_excluded_dirs: [coding-agent, personal-agent, .agents, github.com, ghe.com]
-=======
-spotlight_excluded_dirs: [coding-agent, personal-agent, github.com, ghe.com, .agents]
->>>>>>> Stashed changes
 spotlight_volume_config: /System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist
