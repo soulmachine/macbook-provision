@@ -158,6 +158,11 @@
         msg: "{{ ego_browser_onboarding_pending }}"
       when: ego_browser_onboarding_pending is defined
 
+    - name: Fail when Ego Lite still runs an older release than the one installed
+      ansible.builtin.fail:
+        msg: "{{ ego_browser_restart_pending }}"
+      when: ego_browser_restart_pending is defined
+
     - name: Fail when the RemoveMacAI profile awaits approval
       ansible.builtin.fail:
         msg: "{{ removemacai_profile_unapproved }}"

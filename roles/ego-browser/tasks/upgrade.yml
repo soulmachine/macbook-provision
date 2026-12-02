@@ -39,3 +39,79 @@
         {{ (ego_browser_after.stdout_lines + ego_browser_after.stderr_lines) | first }} is installed."
       - "Its last output: {{ ((ego_browser_upgrade.stdout_lines | default([])) + (ego_browser_upgrade.stderr_lines | default([])))[-3:] }}"
   when: ego_browser_upgrade is not skipped and ego_browser_upgrade.rc != 0
+
+# Did the running app actually move to the release on disk? `upgrade` hands the restart to the
+# browser, and "if tasks are in flight, the update may be blocked by a confirmation dialog before Ego
+# restarts" (its --help); at 02:00 nobody clicks it, yet the CLI exits 0 and the diff above reads
+# "unchanged". Ego's own background updater also stages releases by day (Versions/<new>, Current,
+# Info.plist) and never restarts. Either way the running version (--version, via
+# active_version_dir) lags the bundle's. Measured on six Macs, 2026-12-02 (coding-agent
+# devops/ego-lite/README.md).
+- name: Read the Ego Lite version on disk
+  ansible.builtin.command: >-
+    defaults read "{{ ego_browser_app.results | selectattr('stat.exists') | map(attribute='item')
+    | first | default('/Applications/ego lite.app') }}/Contents/Info.plist" CFBundleShortVersionString
+  register: ego_browser_disk
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Compare the running and on-disk Ego Lite versions
+  ansible.builtin.set_fact:
+    ego_browser_running_version: "{{ (ego_browser_after.stdout + ' ' + ego_browser_after.stderr) | regex_search('[0-9]+(\\.[0-9]+)+') }}"
+    ego_browser_disk_version: "{{ ego_browser_disk.stdout | trim }}"
+
+# Only an agent-owned space is in flight; "user" spaces are finished ones (a restart at 11:32 on
+# archs-mac-mini went through with two of those open). The count arrives on stdout or stderr.
+- name: Count Ego Lite task spaces in flight
+  ansible.builtin.command: >-
+    {{ ego_browser_bin }} nodejs -e
+    'console.log("inflight=" + (await listTaskSpaces()).filter(s => s.ownership !== "user").length)'
+  register: ego_browser_inflight
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when:
+    - ego_browser_disk_version | length > 0
+    - ego_browser_running_version | default('', true) | length > 0 # unreadable is not "older"
+    - ego_browser_running_version != ego_browser_disk_version
+
+# The README's restart recipe: SIGTERM the main process (Chromium quits without a dialog on it),
+# wait for it to go, reopen. Task spaces do not survive, hence the in-flight gate.
+- name: Restart Ego Lite onto the release on disk
+  ansible.builtin.shell: |
+    set -o pipefail
+    pkill -TERM -f 'ego lite.app/Contents/MacOS/ego lite'
+    for i in $(seq 30); do pgrep -f 'ego lite.app/Contents/MacOS/ego lite' >/dev/null || break; sleep 1; done
+    open -a 'ego lite'
+    for i in $(seq 60); do
+      v=$('{{ ego_browser_bin }}' --version 2>&1 | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)
+      [ "$v" = '{{ ego_browser_disk_version }}' ] && { echo "running $v"; exit 0; }
+      sleep 2
+    done
+    echo "still running ${v:-nothing}"; exit 1
+  args:
+    executable: /bin/bash
+  register: ego_browser_restart
+  changed_when: ego_browser_restart.rc == 0
+  failed_when: false
+  when:
+    - ego_browser_inflight is not skipped
+    - "'inflight=0' in (ego_browser_inflight.stdout + ego_browser_inflight.stderr)"
+
+# Reported like onboarding: a fact here, a `fail` in main.yml's post_tasks, so the play stays red
+# without stopping the roles after this one.
+- name: Record that Ego Lite runs an older release than the one installed
+  ansible.builtin.set_fact:
+    ego_browser_restart_pending: >-
+      Ego Lite {{ ego_browser_disk_version }} is installed but the running app is still
+      {{ ego_browser_running_version }}.
+      {{ 'The restart did not take: ' + ((ego_browser_restart.stdout_lines | default(['no output']))[-1])
+         if ego_browser_restart is not skipped else
+         'Not restarted: a task space is in flight, or the probe got no answer ('
+         + ((ego_browser_inflight.stdout + ' ' + ego_browser_inflight.stderr) | trim) + ').' }}
+      Restart it when idle: pkill -TERM -f 'ego lite.app/Contents/MacOS/ego lite' && open -a 'ego lite'.
+  when:
+    - not ansible_check_mode # the restart is skipped in a dry run, which is not a failure
+    - ego_browser_inflight is not skipped
+    - ego_browser_restart is skipped or ego_browser_restart.rc != 0

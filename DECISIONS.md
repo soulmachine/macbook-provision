@@ -3491,3 +3491,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/git-hooks/files/hook`
 **Supersedes:** —
+
+## Q337 — ego-browser/restart-onto-staged-release — fix
+
+**Question:** the nightly `ego-browser upgrade` can leave the app on the old release with the play green. How does the role notice and recover?
+**Options considered:** leave it to the next manual upgrade / warn only / compare the running version with the bundle's and, when they differ and no agent-owned task space is in flight, SIGTERM the app and reopen it, else record a post_tasks failure (chosen)
+**Chosen:** after the self-update, `upgrade.yml` reads `CFBundleShortVersionString` from the app's `Info.plist` and compares it with the running version (`--version`, via `active_version_dir`). On a difference it counts the task spaces whose ownership is not `user`; at 0 it runs `pkill -TERM -f 'ego lite.app/Contents/MacOS/ego lite'`, `open -a 'ego lite'`, and waits up to 120 s for `--version` to match. Otherwise, or when the restart does not take, it sets `ego_browser_restart_pending`, which `main.yml`'s post_tasks fail on. An unreadable running version is not treated as "older".
+**Decided-by:** user ("Yes, make that change", after the diagnosis)
+**Justification:** `ego-browser upgrade --help`: the restart is browser-side and "if tasks are in flight, the update may be blocked by a confirmation dialog before Ego restarts"; the CLI still exits 0 and the old before/after diff reads "unchanged". Ego's own updater also staged 0.6.4.28 on six Macs between 05:39 and 08:16 Pacific on 2026-12-02, after the 02:00 play, and never restarts. On m6 the new tasks restarted 0.6.4.23 onto 0.6.4.28; with one agent-owned space open and a forced mismatch they skipped the restart (PID unchanged) and recorded the pending fact; the full role then converged with nothing changed.
+**Outcome:** applied
+**Ref:** `roles/ego-browser/tasks/upgrade.yml`, `main.yml` post_tasks; coding-agent `devops/ego-lite/README.md`
+**Supersedes:** —
