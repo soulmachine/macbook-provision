@@ -20,6 +20,17 @@
     mode: "0600"
     block: export BOARD_URL={{ vercel_board_url }}
 
+# The OpenClaw gateway is a service, so its agents' tool shells never read the shell rc files. It
+# loads ~/.openclaw/.env at start (cliproxy-tier upserts its key there and keeps other lines).
+- name: Give OpenClaw's gateway BOARD_URL
+  ansible.builtin.lineinfile:
+    path: "{{ lookup('env', 'HOME') }}/.openclaw/.env"
+    regexp: '^BOARD_URL='
+    line: BOARD_URL={{ vercel_board_url }}
+    create: false
+  failed_when: false # no ~/.openclaw/.env: OpenClaw is not onboarded here
+  notify: Restart OpenClaw's gateway
+
 - name: Point the board's name at the tunnel on loopback
   ansible.builtin.lineinfile:
     path: /etc/hosts
