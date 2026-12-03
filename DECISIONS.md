@@ -3524,3 +3524,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/codex/files/codex-plugin-retrust.py`, `roles/codex/vars/main.yml`, `roles/codex/templates/codex-plugin-retrust.{plist,path}.j2`; ubuntu-provision and omarchy-provision `roles/codex`
 **Supersedes:** —
+
+## Q340 — codex/retrust-keeps-enabled-drops-stale — fix
+
+**Question:** two follow-ups to Q339. Codex leaves stale `hooks.state` trust entries in config.toml when follow-up's hooks change position. And the helper's upsert expected `trusted_hash` right after the table header, so where should a hook that lands on a table with an `enabled = true` line get its trust?
+**Options considered:** leave stale entries (they do no harm) / drop them (chosen, the user asked for it)
+**Chosen:** `set_trust` replaces only the `trusted_*` lines of a table, keeps the rest (`enabled`), and drops a table left empty. In hook-set mode, `stale()` finds hooks.json keys that trust one of the set's current hashes at a position the set no longer has, and the helper drops those hashes. The helper parses the new text with `tomllib` before it writes. A `--self-test` pins both, and pre-commit runs it on `roles/codex/` changes.
+**Decided-by:** user ("do 1,3,5")
+**Justification:** m2's config.toml has 13 hooks.json tables with an `enabled = true` line before `trusted_hash`. The old regex would have appended a second `trusted_hash` to such a table, which is invalid TOML, once follow-up's hooks moved onto one of those positions. On m2, a planted stale trust at `stop:9:0`, carrying follow-up's stop hash, was dropped (`drop stale trust …`, then `ok` on the next run). Only hashes of the set's own current hooks count as stale, so another tool's trust is never removed.
+**Outcome:** applied
+**Ref:** `roles/codex/files/codex-plugin-retrust.py`, `.pre-commit-config.yaml`
+**Supersedes:** —
