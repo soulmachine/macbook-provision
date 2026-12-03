@@ -3502,3 +3502,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/ego-browser/tasks/upgrade.yml`, `main.yml` post_tasks; coding-agent `devops/ego-lite/README.md`
 **Supersedes:** —
+
+## Q338 — paseo/follow-up-plugin-tracks-upstream — feature
+
+**Question:** the user asked the paseo role to add `paseo plugin add tomgrin10/follow-up`. Install once, like paseo-bots (Q192), or track upstream, like better-paseo (Q332)?
+**Options considered:** install only / track upstream with a copy of the better-paseo tasks / track upstream with the better-paseo tasks turned into one loop over both plugins (chosen)
+**Chosen:** the four better-paseo tasks become four looped tasks over `{id, source}` pairs for better-paseo and follow-up: read `paseo plugin status <id> --json`; `paseo plugin add <source>` when not running; `paseo plugin update <id> --yes --json` when running; report a change only when `installation.currentRevision` moves. The update block is flattened, because an Ansible block cannot loop.
+**Decided-by:** user (picked "Track upstream" when asked)
+**Justification:** follow-up was already running on m2 at 2.6.0 (npm kind, installed by hand), and its `plugin status --json` has the same `status` and `installation.currentRevision` fields as better-paseo's. Each play now trusts new follow-up code from upstream, the same trade-off the user accepted for better-paseo. paseo-bots stays install only.
+**Outcome:** applied
+**Ref:** `roles/paseo/tasks/main.yml`, `roles/paseo/README.md`; ubuntu-provision and omarchy-provision `roles/paseo`
+**Supersedes:** —
