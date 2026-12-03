@@ -3513,3 +3513,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/paseo/tasks/main.yml`, `roles/paseo/README.md`; ubuntu-provision and omarchy-provision `roles/paseo`
 **Supersedes:** —
+
+## Q339 — codex/trust-follow-up-hooks — feature
+
+**Question:** the user asked to trust the paseo follow-up plugin's Codex hooks on every host. follow-up writes four hooks into `~/.codex/hooks.json`, outside any Codex plugin, and Codex left all four `untrusted`, so it skipped them. How does the fleet trust them and keep them trusted?
+**Options considered:** a one-time trust in the paseo role / trust by the `# paseo-follow-up-hook` marker / trust by exact command in the codex role's `codex-plugin-retrust.py`, and have its watcher also watch `hooks.json` (chosen)
+**Chosen:** the helper takes a hook-set name with no `@` (`paseo-follow-up`), maps it to the exact command in `HOOK_SETS`, and trusts matching hooks that are `untrusted` or `modified`, through the same config.toml upsert. `codex_retrust_hooks` adds the name to the watcher's command and adds `~/.codex/hooks.json` to its `WatchPaths` / `PathChanged`.
+**Decided-by:** user (asked for the trust; approved the plan)
+**Justification:** Codex keys a hooks.json hook by its position (`hooks.json:stop:5:0`), and follow-up's reconcile drops its hooks and appends them again at the end (`server/agent-hooks.ts`). So a one-time trust goes stale when any tool adds a hook after them, and only a watcher keeps up. An exact command, not the marker alone: a changed command form is not trusted until someone reviews it and updates `HOOK_SETS`, and follow-up's checks step then reports the hooks as not running. This departs from coding-agent Q759's rule that the first review stays manual, for this hook set only. Codex runs whatever `agent-hook.mjs` follow-up ships, and follow-up already updates on every play (Q338). On m2 the helper trusted all four hooks (`hooks/list` shows `trusted`), and a second run printed `ok`.
+**Outcome:** applied
+**Ref:** `roles/codex/files/codex-plugin-retrust.py`, `roles/codex/vars/main.yml`, `roles/codex/templates/codex-plugin-retrust.{plist,path}.j2`; ubuntu-provision and omarchy-provision `roles/codex`
+**Supersedes:** —
