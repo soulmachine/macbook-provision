@@ -36,6 +36,21 @@
       export BOARD_URL={{ vercel_board_url }}
       [ -r ~/.config/vercel-board/init.sh ] && . ~/.config/vercel-board/init.sh
 
+# A bash that sshd seems to start (SSH_CLIENT set, SHLVL < 2, e.g. a CLI run as the last command of
+# an ssh line) reads ~/.bashrc and skips BASH_ENV, so its tool shells got no board name (coding-agent
+# Q1457, Q1498). The Linux hosts already carry this block in ~/.bashrc.
+- name: Same block in ~/.bashrc for bash started by sshd
+  ansible.builtin.blockinfile:
+    path: "{{ lookup('env', 'HOME') }}/.bashrc"
+    marker: "# --- {mark} ---"
+    marker_begin: "vercel-board (managed)"
+    marker_end: "end vercel-board"
+    create: true
+    mode: "0600"
+    block: |
+      export BOARD_URL={{ vercel_board_url }}
+      [ -r ~/.config/vercel-board/init.sh ] && . ~/.config/vercel-board/init.sh
+
 # The OpenClaw gateway is a service, so its agents' tool shells never read the shell rc files. It
 # loads ~/.openclaw/.env at start (cliproxy-tier upserts its key there and keeps other lines).
 # No restart here: a restart can drop a running turn, so the one-time reload after this line first
