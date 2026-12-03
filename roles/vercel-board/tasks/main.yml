@@ -9,6 +9,13 @@
     nodejs_npm_package: "@vercel/board"
     nodejs_npm_cmd: vb
 
+# Picks the board name from the nearest .board-profile above the shell's folder, for every CLI.
+- name: Install the board-profile lookup
+  ansible.builtin.copy:
+    src: board-profile.sh
+    dest: "{{ lookup('env', 'HOME') }}/.config/vercel-board/board-profile.sh"
+    mode: "0644"
+
 # ~/.zshenv, the one file every zsh reads, so agent tool shells and ssh commands get it.
 - name: Export BOARD_URL in ~/.zshenv
   ansible.builtin.blockinfile:
@@ -18,7 +25,9 @@
     marker_end: "end vercel-board"
     create: true
     mode: "0600"
-    block: export BOARD_URL={{ vercel_board_url }}
+    block: |
+      export BOARD_URL={{ vercel_board_url }}
+      [ -r "$HOME/.config/vercel-board/board-profile.sh" ] && . "$HOME/.config/vercel-board/board-profile.sh"
 
 # The OpenClaw gateway is a service, so its agents' tool shells never read the shell rc files. It
 # loads ~/.openclaw/.env at start (cliproxy-tier upserts its key there and keeps other lines).
