@@ -16,11 +16,12 @@
     state: directory
     mode: "0755"
 
-- name: Install the board-profile lookup
+- name: Install the board-profile lookup and the init script the shell block sources
   ansible.builtin.copy:
-    src: board-profile.sh
-    dest: "{{ lookup('env', 'HOME') }}/.config/vercel-board/board-profile.sh"
+    src: "{{ item }}"
+    dest: "{{ lookup('env', 'HOME') }}/.config/vercel-board/{{ item }}"
     mode: "0644"
+  loop: [board-profile.sh, init.sh]
 
 # ~/.zshenv, the one file every zsh reads, so agent tool shells and ssh commands get it.
 - name: Export BOARD_URL in ~/.zshenv
@@ -33,11 +34,7 @@
     mode: "0600"
     block: |
       export BOARD_URL={{ vercel_board_url }}
-      [ -r "$HOME/.config/vercel-board/board-profile.sh" ] && . "$HOME/.config/vercel-board/board-profile.sh"
-      # bash -c tool shells (pi, kimi, hermes, dsh) read no rc file, only BASH_ENV; keep one set elsewhere.
-      [ -n "${BASH_ENV:-}" ] || export BASH_ENV="$HOME/.config/vercel-board/board-profile.sh"
-      # An interactive zsh redoes the lookup on cd, so a CLI started there (omp, crush: no rc, no BASH_ENV) inherits the right name.
-      _vb_profile() { . "$HOME/.config/vercel-board/board-profile.sh"; }; autoload -Uz add-zsh-hook && add-zsh-hook chpwd _vb_profile
+      [ -r ~/.config/vercel-board/init.sh ] && . ~/.config/vercel-board/init.sh
 
 # The OpenClaw gateway is a service, so its agents' tool shells never read the shell rc files. It
 # loads ~/.openclaw/.env at start (cliproxy-tier upserts its key there and keeps other lines).
