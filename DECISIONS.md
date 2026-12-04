@@ -3535,3 +3535,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/codex/files/codex-plugin-retrust.py`, `.pre-commit-config.yaml`
 **Supersedes:** —
+
+## Q341 — direnv/whitelist-fleet-envrc — feature
+
+**Question:** direnv ties an allow to an `.envrc`'s content hash, so a `git pull` that edits `~/coding-agent/.envrc` (board names, coding-agent Q1456, Q1503) blocks it until someone runs `direnv allow` or the hindsight role's allow step runs again. How do the fleet repos' `.envrc` files stay allowed?
+**Options considered:** a one-time `direnv allow` / a git `post-merge` hook per clone (misses checkout and rebase) / rely on the hindsight role's allow step at the next run / `[whitelist] exact` in `~/.config/direnv/direnv.toml` (chosen)
+**Chosen:** the direnv role writes the whole `~/.config/direnv/direnv.toml` with `[whitelist] exact` for `$HOME/coding-agent/.envrc`, `$HOME/personal-agent/.envrc` and `$HOME/.agents/.envrc`, on every host, with no presence check. The hindsight role's allow step stays as it is: it does nothing for these three and still allows the other channel `.envrc` files.
+**Decided-by:** user (grilling session, "yes to all, plus ~/.agents/")
+**Justification:** only soulmachine can push to the three repos; tenants can open PRs to `dot-agents` but cannot push, so a merged PR is the only way their text reaches `~/.agents/.envrc`. That makes trusting any content an accepted cost. `exact`, not `prefix`, so a nested `.envrc` still needs an allow. A path entry holds no data, and direnv ignores one whose file is absent, so listing `personal-agent` on a host that may not hold it is safe. Verified on mac-mini-m2: with `~/coding-agent/.envrc` edited by one comment line, `direnv exec` said `is blocked` with `direnv.toml` moved aside and loaded the file with it in place; a second role run changed nothing. In `direnv status`, `Found RC allowed 0` means allowed (0 = Allowed, 1 = NotAllowed).
+**Outcome:** applied
+**Ref:** `roles/direnv/tasks/main.yml`; ubuntu-provision and omarchy-provision `roles/direnv`
+**Supersedes:** —
