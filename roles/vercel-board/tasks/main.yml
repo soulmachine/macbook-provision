@@ -38,7 +38,7 @@
 
 # A bash that sshd seems to start (SSH_CLIENT set, SHLVL < 2, e.g. a CLI run as the last command of
 # an ssh line) reads ~/.bashrc and skips BASH_ENV, so its tool shells got no board name (coding-agent
-# Q1457, Q1498). The Linux hosts already carry this block in ~/.bashrc.
+# Q1457, Q1499). The Linux hosts already carry this block in ~/.bashrc.
 - name: Same block in ~/.bashrc for bash started by sshd
   ansible.builtin.blockinfile:
     path: "{{ lookup('env', 'HOME') }}/.bashrc"
