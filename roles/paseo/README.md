@@ -67,14 +67,14 @@ kills the daemon's running agents. Both steps wait for the daemon to be running.
 plugin only when `paseo plugin ls` lacks it and never runs `paseo plugin update`, because each update
 trusts new code. Run that by hand.
 
-## The better-paseo and follow-up plugins on always-on Macs
+## The better-paseo, follow-up and genui plugins on always-on Macs
 
-The role also manages `better-paseo` (DECISIONS Q332) and `follow-up` (Q338), in the same block, after
-paseo-bots, with one loop over both. It reads `paseo plugin status <id> --json`. If a plugin is not
+The role also manages `better-paseo` (DECISIONS Q332), `follow-up` (Q338) and `genui` (Q342), in the same
+block, after paseo-bots, with one loop over all three. It reads `paseo plugin status <id> --json`. If a plugin is not
 `running` (absent, disabled or errored), it runs `paseo plugin add` with its source
-(`roundreddot/better-paseo`, `tomgrin10/follow-up`). If it is running, it runs
+(`roundreddot/better-paseo`, `tomgrin10/follow-up`, `anh-chu/genui`). If it is running, it runs
 `paseo plugin update <id> --yes`, and reports a change only when `installation.currentRevision`
-differs after the update. Unlike paseo-bots, both plugins track upstream, by the user's choice. So each
+differs after the update. Unlike paseo-bots, all three track upstream, by the user's choice. So each
 play trusts whatever new code upstream has pushed.
 
 `~/Library/LaunchAgents` is 700 on some hosts and 755 on others. The task that ensures the directory

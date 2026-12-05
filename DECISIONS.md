@@ -3546,3 +3546,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/direnv/tasks/main.yml`; ubuntu-provision and omarchy-provision `roles/direnv`
 **Supersedes:** —
+
+## Q342 — paseo/genui-plugin-tracks-upstream — feature
+
+**Question:** the user asked the paseo role to add `paseo plugin add anh-chu/genui`. Install once, like paseo-bots (Q192), or track upstream, like better-paseo (Q332) and follow-up (Q338)?
+**Options considered:** install only / one more item in the tracked-plugin loop (chosen)
+**Chosen:** add `{ id: genui, source: anh-chu/genui }` to the Q338 loop, so a missing or stopped genui gets `paseo plugin add anh-chu/genui` and a running one gets `paseo plugin update genui --yes --json` on every play.
+**Decided-by:** user (approved the plan that named upstream tracking)
+**Justification:** `anh-chu/genui` is a plugins.paseo.sh registry id for the npm package `paseo-plugin-genui` (0.3.3, repo `anh-chu/paseo-plugin-genui`); its `paseo-plugin.json` sets `"id": "genui"`. It writes no agent hooks, so the codex role needs no trust step (unlike Q339). At runtime it adds its UI instructions to each agent's system prompt, auto-approves only its own `render_ui` tool, and sends one repair message per user turn after a failed ```ui block. Each play trusts new genui code from upstream, the same trade-off as Q332 and Q338. On mac-mini-m2 the role installed it (`plugin status genui` = `running`, revision 0.3.3) and a second run left it at 0.3.3 with rc 0.
+**Outcome:** applied
+**Ref:** `roles/paseo/tasks/main.yml`, `roles/paseo/README.md`; ubuntu-provision and omarchy-provision `roles/paseo`
+**Supersedes:** —
