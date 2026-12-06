@@ -30,6 +30,13 @@
     # reports {"status":"running"} and exits 0 once services are live; when
     # stopped it either exits non-zero or reports a non-running status, both
     # of which the guard below treats as "needs starting".
+    # Before the status check below, so it and every later ssh call see the GUI-domain services.
+    - name: Install the container shim that reaches the GUI session's services
+      ansible.builtin.copy:
+        src: container-shim.sh
+        dest: "{{ lookup('env', 'HOME') }}/.local/bin/container"
+        mode: "0755"
+
     - name: Check whether container services are running
       ansible.builtin.command:
         cmd: container system status --format json

@@ -3557,3 +3557,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/paseo/tasks/main.yml`, `roles/paseo/README.md`; ubuntu-provision and omarchy-provision `roles/paseo`
 **Supersedes:** —
+
+## Q343 — cua+apple-container/containerization-shares-apple-container — feature
+
+**Question:** the user asked Cua Spaces' microVM runtime `containerization` to use the existing Apple `container` instead of cua's own pinned copy. cua refuses beside another install, because Apple's services are one per user under a fixed launchd name. How to make them share?
+**Options considered:** use cua's `vz` runtime and leave Apple container alone / keep services in launchd's `user/<uid>` domain and run cua's daemon outside the GUI / move the services to `gui/<uid>` and route ssh calls there (chosen by the user)
+**Chosen:** the cua role exports `CUA_CONTAINERIZATION_BIN=/opt/homebrew/bin/container` in `~/.zshenv` (the gui-env role copies it into launchd for the app) and links `~/.cua/vmm/containerization/data` to `~/Library/Application Support/com.apple.container`; cua's folder check resolves symlinks. The apple-container role installs `~/.local/bin/container`, a shim that runs Homebrew's binary inside the GUI session (`sudo -E launchctl asuser`) when called from any other session, so the services live in `gui/<uid>`, where the Cua Spaces daemon looks.
+**Decided-by:** user (picked the GUI-domain option after the agent recommended `vz`)
+**Justification:** `container` picks its domain from `launchctl managername` (apple/container `ServiceManager.getDomainString`, no override): Background (ssh) means `user/<uid>`, Aqua means `gui/<uid>`. Services started over ssh were invisible to the app's daemon (`unregistered`), and a `cua --embedded` run from ssh booted the VM but Local Network privacy blocked it from reaching the guest. cua lists, stops and deletes only containers labelled `ai.cua.managed`, so ours are left alone; never name a Space after one of ours, as cua deletes by name. Costs: every ssh `container` call needs a GUI login session, cua is built against `container` 1.5.0 while Homebrew ships 1.7.1, and the runtime has no network rules or snapshots. On mac-mini-m2 a 2-CPU, 2 GB `linux:24.04-slim` Space booted Ubuntu 24.04.5 on the shared services in under 3 s; exec and a screenshot worked; personal-agent ran on beside it; a second run of the three roles changed nothing. macOS only, so ubuntu-provision and omarchy-provision get no counterpart.
+**Outcome:** applied
+**Ref:** `roles/cua/tasks/apple-container.yml`, `roles/apple-container/files/container-shim.sh`, `roles/gui-env/tasks/main.yml`
+**Supersedes:** —

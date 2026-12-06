@@ -16,7 +16,7 @@
     dest: "{{ lookup('env', 'HOME') }}/Library/LaunchAgents/me.soulmachine.gui-env.plist"
     mode: "0644"
   vars:
-    gui_env_vars: [CLIPROXY_API_KEY, CLIPROXY_BASE_URL]
+    gui_env_vars: [CLIPROXY_API_KEY, CLIPROXY_BASE_URL, CUA_CONTAINERIZATION_BIN]
   register: _gui_env_plist
   when: ansible_facts['system'] == 'Darwin'
 

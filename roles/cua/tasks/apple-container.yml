@@ -1,0 +1,52 @@
+---
+# Cua Spaces' microVM runtime `containerization` installs its own pinned Apple `container` and
+# starts Apple's services with its own data folder. Those services are one per user under a fixed
+# launchd name, and the apple-container role already runs Homebrew's, so cua refused: "Apple's
+# container services are running from another install". cua's source offers two hooks, used here:
+# CUA_CONTAINERIZATION_BIN swaps the binary, and its data-folder check resolves symlinks, so its
+# folder can point at the running services' one. cua lists, stops and deletes only containers
+# with its own labels (ai.cua.managed), so it leaves ours alone. Never name a Space after one of
+# our containers (personal-agent, buildkit): cua deletes by name. (DECISIONS Q343)
+
+- name: Create cua's containerization state folder
+  ansible.builtin.file:
+    path: "{{ cua_containerization_root }}"
+    state: directory
+    mode: "0755"
+
+- name: Read cua's containerization data folder
+  ansible.builtin.stat:
+    path: "{{ cua_containerization_root }}/data"
+  register: _cua_cz_data
+
+# A real folder means cua already ran its own services and keeps Spaces there: never replace it.
+- name: Point cua's containerization data folder at Apple container's
+  ansible.builtin.file:
+    src: "{{ cua_home }}/Library/Application Support/com.apple.container"
+    dest: "{{ cua_containerization_root }}/data"
+    state: link
+  when: not _cua_cz_data.stat.exists or _cua_cz_data.stat.islnk
+
+- name: Report that cua keeps its own containerization data folder
+  ansible.builtin.debug:
+    msg: >-
+      {{ cua_containerization_root }}/data is a real folder, so cua's containerization runtime still
+      uses its own services. Delete its Spaces, remove the folder, then re-run this role.
+  when: _cua_cz_data.stat.exists and not _cua_cz_data.stat.islnk
+
+# For the `cua` CLI and scripts; the gui-env role copies it into the launchd session for the app.
+- name: Export CUA_CONTAINERIZATION_BIN in ~/.zshenv
+  ansible.builtin.lineinfile:
+    path: "{{ cua_home }}/.zshenv"
+    regexp: '^export CUA_CONTAINERIZATION_BIN='
+    line: "export CUA_CONTAINERIZATION_BIN={{ cua_containerization_bin }}"
+    create: true
+    mode: "0600"
+  register: _cua_cz_env
+
+- name: Report that the running cua daemon needs a restart # noqa: no-handler
+  ansible.builtin.debug:
+    msg: >-
+      CUA_CONTAINERIZATION_BIN is new. The running Cua Spaces daemon keeps its old environment:
+      run `cua daemon stop`, then quit and reopen Cua Spaces.
+  when: _cua_cz_env.changed

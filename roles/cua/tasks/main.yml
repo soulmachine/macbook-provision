@@ -162,3 +162,13 @@
 # --output-dir, and the live run needs an interactively-supplied
 # TYPESAFE_API_KEY. Run those by hand from {{ cua_jevuse_example_dir }} per
 # the doc; they're deliberately not scripted here.
+
+- name: Ensure the architecture fact is gathered
+  ansible.builtin.setup:
+    gather_subset: architecture
+  when: ansible_facts['architecture'] is not defined
+
+# Apple container runs on Apple silicon only, as in the apple-container role.
+- name: Let Cua Spaces' containerization runtime share Apple container's services
+  ansible.builtin.include_tasks: apple-container.yml
+  when: ansible_facts['architecture'] == "arm64"
