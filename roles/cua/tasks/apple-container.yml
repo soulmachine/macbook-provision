@@ -4,9 +4,10 @@
 # launchd name, and the apple-container role already runs Homebrew's, so cua refused: "Apple's
 # container services are running from another install". cua's source offers two hooks, used here:
 # CUA_CONTAINERIZATION_BIN swaps the binary, and its data-folder check resolves symlinks, so its
-# folder can point at the running services' one. cua lists, stops and deletes only containers
-# with its own labels (ai.cua.managed), so it leaves ours alone. Never name a Space after one of
-# our containers (personal-agent, buildkit): cua deletes by name. (DECISIONS Q343)
+# folder can point at the running services' one. cua lists only containers labelled
+# cua.vmm.backend=containerization, so ours stay out of `cua spaces ls`, but it inspects, stops and
+# deletes by name with no label check: never name a Space after one of our containers
+# (personal-agent, buildkit). (DECISIONS Q343, Q344)
 
 - name: Create cua's containerization state folder
   ansible.builtin.file:

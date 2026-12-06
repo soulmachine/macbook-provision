@@ -3568,3 +3568,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/cua/tasks/apple-container.yml`, `roles/apple-container/files/container-shim.sh`, `roles/gui-env/tasks/main.yml`
 **Supersedes:** —
+
+## Q344 — cua/containerization-label-correction — correction
+
+**Question:** Q343 says cua "lists, stops and deletes only containers labelled `ai.cua.managed`". Is that right?
+**Options considered:** —
+**Chosen:** No. In `cua-vmm` (`containerization/cli.rs` `ContainerInfo::ours`), listing keeps only containers labelled `cua.vmm.backend=containerization`; `ai.cua.managed` is set but not read there. `inspect`, `stop` and `delete` (`containerization/mod.rs`) look a container up by name and run `container delete --force` with no label check. Fixed the role comment.
+**Decided-by:** agent
+**Justification:** the safety of sharing Apple container's services rests on names, not labels: a Space named after one of our containers (personal-agent, buildkit) would delete it. Q343's decision stands.
+**Outcome:** applied
+**Ref:** `roles/cua/tasks/apple-container.yml`
+**Supersedes:** Q343 — its label claim only
