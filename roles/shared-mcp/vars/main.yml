@@ -11,8 +11,6 @@ shared_mcp_home: "{{ lookup('env', 'HOME') }}"
 # redirect (http://localhost:8765/oauth2callback); never move it.
 shared_mcp_servers:
   - {name: google-workspace, label: me.soulmachine.google-workspace-mcp, template: google-workspace-mcp.plist.j2, port: 8765}
-  - {name: jev, label: me.soulmachine.jev, template: jev.plist.j2, port: 8766, browser: headless}
-  - {name: jev-chrome, label: me.soulmachine.jev-chrome, template: jev.plist.j2, port: 8767, browser: attached}
 
 # Agent configs that `agent-sync sync` rewrites from the Commons. They hold keys (mode 600), so
 # they are copied with `cp -cp` once before the first switch.

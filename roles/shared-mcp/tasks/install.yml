@@ -50,9 +50,8 @@
   changed_when: true
 
 # The clients switch only once a server answers, so a broken service never strands new sessions
-# on a dead URL. The first start of jev builds it from git, which takes a while. jev is unpinned, so
-# a bad push can keep it down: that is reported in main.yml's post_tasks, not failed here, so the
-# roles after this one still run.
+# on a dead URL. A server that stays down is reported in main.yml's post_tasks, not failed here, so
+# the roles after this one still run.
 - name: Wait for each server on loopback
   ansible.builtin.wait_for:
     host: 127.0.0.1
@@ -88,8 +87,7 @@
     - not ansible_check_mode
 
 # --- Claude Code ----------------------------------------------------------------
-# `claude mcp`, never a hand edit: Claude Code rewrites ~/.claude.json continuously. jev-fleet-host.py
-# in coding-agent devops/jev/ also registers these URLs on a host with the jev LaunchAgent.
+# `claude mcp`, never a hand edit: Claude Code rewrites ~/.claude.json continuously.
 - name: Read Claude Code's user-scope entries
   ansible.builtin.command: claude mcp get {{ item.name }}
   loop: "{{ shared_mcp_servers }}"
@@ -119,9 +117,8 @@
   changed_when: true
 
 # --- the agent-sync Commons -------------------------------------------------------
-# Only google-workspace lives in the Commons; jev and jev-chrome reach codex and opencode through
-# coding-agent's jev-register-agents, which points them at the HTTP URLs where these LaunchAgents exist. `agent-sync mcp adopt` refuses while the agents' copies
-# differ, so the entry is set here and fanned out with `agent-sync sync`.
+# `agent-sync mcp adopt` refuses while the agents' copies differ, so the google-workspace entry
+# is set here and fanned out with `agent-sync sync`.
 - name: Read the agent-sync Commons
   ansible.builtin.slurp:
     src: "{{ shared_mcp_home }}/.agents/mcp.json"
