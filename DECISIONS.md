@@ -3579,3 +3579,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied
 **Ref:** `roles/cua/tasks/apple-container.yml`
 **Supersedes:** Q343 — its label claim only
+
+## Q345 — paseo+codex/retire-follow-up-plugin — feature
+
+**Question:** the user asked to remove the `follow-up` plugin (`tomgrin10/follow-up`) from the paseo role. Stop managing it only, or also uninstall it from the hosts, and what happens to its hooks, its data and the codex role's hook trust for it (Q339, Q340)?
+**Options considered:** drop the loop entry only, leaving installed copies unmanaged / drop it and uninstall once with an ssh sweep (chosen) / drop it and add a permanent "remove if present" task to the role
+**Chosen:** the paseo role drops follow-up from the tracked-plugin loop (Q338). The codex role drops its whole hook-set path: `HOOK_SETS`, the stale-trust cleanup, `codex_retrust_hooks` and the hooks.json watch in the plist and path unit. The plugin-cache re-trust and `set_trust` stay, and the self-test keeps its `set_trust` cases. A one-time ssh sweep, after the push, on every host where follow-up ran (mac-mini-m2, mac-mini-m6, mac-studio-m3, archs-mac-mini, dev-server-frank-lume, supermicro, mac-mini-2018-omarchy): `paseo plugin remove follow-up`; delete the hook entries marked `# paseo-follow-up-hook` from `~/.claude/settings.json` and `~/.codex/hooks.json`; delete follow-up's `hooks.state` trust entries from `~/.codex/config.toml`, after a backup; delete `~/.paseo/plugin-data/follow-up/`; run the codex role so the watcher stops watching hooks.json. grokbot-box is skipped: it timed out on ssh. The two MacBooks never had follow-up.
+**Decided-by:** user (grilling session: "yes" to the one-time sweep, "yes to all" to deleting hooks, data and the hook-trust code and to skipping grokbot-box, "Yes" to the plan)
+**Justification:** follow-up has no uninstall code, so `paseo plugin remove` leaves its 80 KB `agent-hook.mjs` and its 8 hook entries behind, and each hook runs the script whenever it exists. A sweep with no lasting role code matches how context-mode was retired (Q314). follow-up was the only hook set, so the hook-trust path would run for nothing; `git` keeps it (613f4f6, 7c2efe4) if another hook set needs it.
+**Outcome:** applied in the repos; fleet sweep follows
+**Ref:** `roles/paseo/tasks/main.yml`, `roles/paseo/README.md`, `roles/codex/files/codex-plugin-retrust.py`, `roles/codex/vars/main.yml`, `roles/codex/tasks/retrust-watch.yml`, `roles/codex/templates/codex-plugin-retrust.{plist,path}.j2`, `.pre-commit-config.yaml`; ubuntu-provision and omarchy-provision, same files
+**Supersedes:** Q338 (its follow-up half), Q339, Q340

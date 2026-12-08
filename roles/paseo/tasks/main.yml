@@ -226,8 +226,8 @@
     # without the launchd bounce above, which would kill the daemon's running agents.
     # paseo-bots is install only: like the cask and npm CLI above it would track upstream,
     # but `paseo plugin update` re-trusts new unsandboxed code, so that stays a manual
-    # `paseo plugin update paseo-bots`. better-paseo (DECISIONS Q332), follow-up (Q338) and genui
-    # (Q342) are the exceptions: the user chose to track upstream, so a running copy is updated on every play.
+    # `paseo plugin update paseo-bots`. better-paseo (DECISIONS Q332) and genui (Q342) are the
+    # exceptions: the user chose to track upstream, so a running copy is updated on every play.
     # `default(..., true)`: under `--check` the skipped reads leave an empty stdout.
     - name: Enable Paseo plugins and install the plugins
       when: paseo_daemon_down is not defined
@@ -252,7 +252,7 @@
           changed_when: true
           when: "'paseo-bots' not in (paseo_plugins.stdout | default('[]', true) | from_json | map(attribute='id'))"
 
-        # Plugins that track upstream: better-paseo (DECISIONS Q332), follow-up (Q338) and genui (Q342).
+        # Plugins that track upstream: better-paseo (DECISIONS Q332) and genui (Q342).
         # `plugin status` exits 1 for a plugin that is not configured. Anything not running
         # (absent, disabled, errored) gets `plugin add`; a running copy gets `plugin update`.
         - name: Read the tracked Paseo plugins' status
@@ -263,7 +263,6 @@
           check_mode: false
           loop:  # id, and the `plugin add` source
             - { id: better-paseo, source: roundreddot/better-paseo }
-            - { id: follow-up, source: tomgrin10/follow-up }
             - { id: genui, source: anh-chu/genui }
           loop_control:
             label: "{{ item.id }}"
