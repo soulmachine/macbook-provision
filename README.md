@@ -134,7 +134,7 @@ pre-commit run --all-files
 | dima | Dim 的 Rust CLI（npm `dimcode-alpha`，命令 `dima`）；`dima` 本身经网关（`cliproxy-tier` 把网关写进 dima 自己的存储 `~/.dimcode-alpha`，作为它的 Custom Provider），Dim OAuth 登录在同一个 `/models` 里选，不需要 shim 或 `dima-origin`（coding-agent Q1046）（依赖 nodejs） |
 | cline | Cline 的 CLI（npm `cline`）；`cline` 本身经网关（`cliproxy-tier` 把网关写进 `~/.cline/data/settings/providers.json`），`cline -P cline` 用 Cline 账号登录，到下一次 `cliproxy-tier` 为止，不需要 shim 或 `cline-origin`；不装在 archs-mac-mini 上（coding-agent Q1306、Q1308）（依赖 nodejs） |
 | grok | Grok CLI（xAI，npm `@xai-official/grok`，首次运行时下载原生二进制到 `~/.grok/bin`）；`grok` 本身经网关（`cliproxy-tier` 把网关配置写入 `~/.grok`），用 xAI 登录时用 `grok-origin`（`~/.grok-origin`）（依赖 nodejs） |
-| antigravity | Google Antigravity CLI（命令 `agy`，通过官方 antigravity.google 脚本安装到 `~/.local/bin/agy`，之后由 agy 在后台自更新） |
+| antigravity | Google Antigravity CLI（命令 `agy`）：官方 antigravity.google 脚本装到 `~/.local/share/antigravity-cli/bin/agy`（之后由 agy 在后台自更新），删掉安装器加进 shell 配置的 PATH 行，`~/.local/bin/agy` 链接到它；`cliproxy-tier` 把这个链接换成网关 shim，用 Google 登录时用 `agy-origin`（coding-agent Q1552） |
 | openclaw | OpenClaw（npm `openclaw`），只装在 archs-mac-mini 上（其余机器 2026-11-06 已卸载，coding-agent Q1056）；onboarding、网关 provider 与常驻 daemon 由 `cliproxy-tier` 负责（依赖 host-facts、nodejs） |
 | dsh | DeepSeek Harness（npm `@deepseek-ai/dsh`，另装 npm 全局 `pnpm`，因为 `dsh plugin` 靠 PATH 上的 pnpm 装插件）；按 `roles/dsh/vars/main.yml` 每次对 `web`、`tui` 两个 profile 的每个 npm 插件跑 `dsh plugin --profile <p> add <spec>@latest`：缺的就装，旧的就升级，且都经过 dsh 的兼容性检查（`update` 不检查）；git 插件 `dsh-purge`（上游 `github:HunYiSage/dsh-purge`；`mmparko` 镜像停在 1.1.71，其 `{{cwd}}` 在 dsh 0.2.1-rc.2 上让每轮对话失败）装好后改用 `update dsh-purge` 拉到分支最新提交，其 postinstall 由 profile 的 `pnpm-workspace.yaml` 里 `allowBuilds: {dsh-purge: false}` 跳过（`dsh plugin add` 自己会把它加进 bundles；profile 层 `cordis.patch.yml` 里的本体 insert 由插件在每次 dsh 启动时自己补上）。按 `pnpm-lock.yaml` 前后校验和判断变更（不到一天的新版本被 pnpm 的 minimumReleaseAge 挡住，下次再装）。dsh 拒绝的插件（如与当前 dsh 不兼容的 `dsh-find-plugin`，或要求更新 dsh 的插件新版本）只打印警告并保留已装版本，等兼容版本发布后自动装上（依赖 nodejs） |
 | agent-sync | tap `agent-sync-sh/tap`（按 URL tap）+ `brew trust` + brew `agent-sync`；把 `~/.agents/` 扇出到各 agent，并在技能被删除后清理悬空符号链接 |
@@ -242,7 +242,7 @@ ioreg `BatteryInstalled` 的保守规则：那条规则要求硬件明确报告"
 | dima | npm 全局 `dimcode-alpha` | 命令 `dima`，默认经网关；`dima exec` 要加 `--permission full-access` |
 | cline | npm 全局 `cline` | 命令 `cline`，默认经网关；带 prompt 时默认自动批准 |
 | grok | npm 全局 `@xai-official/grok` | 命令 `grok`；原生二进制在 `~/.grok/bin`；默认经网关，用 xAI 登录时用 `grok-origin` |
-| antigravity | 官方 `install.sh`（curl \| bash） | `~/.local/bin/agy`，命令是 **`agy`**，后台自更新 |
+| antigravity | 官方 `install.sh`（curl \| bash，`--dir`） | `~/.local/share/antigravity-cli/bin/agy`，命令是 **`agy`**，后台自更新；`~/.local/bin/agy` 是链接或 `cliproxy-tier` 的网关 shim，用 Google 登录时用 `agy-origin` |
 | openclaw | npm 全局 `openclaw` | 命令 `openclaw`；常驻 daemon 由 `cliproxy-tier` 的 onboarding 安装 |
 | dsh | npm 全局 `@deepseek-ai/dsh`（加 `pnpm`） | 命令 `dsh`；插件在 `~/.dsh/profiles/<profile>/` |
 | cc-switch | tap `farion1231/ccswitch` + **cask** | GUI 应用 |
