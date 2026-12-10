@@ -1,0 +1,8 @@
+# dolt — Git for data: a SQL database you can fork, clone, branch and merge. Shipped
+# as the Homebrew core formula `dolt`; upstream's install.sh would put a root-owned
+# binary in /usr/local/bin that brew cannot upgrade. https://github.com/dolthub/dolt
+
+- name: Install dolt
+  community.general.homebrew:
+    name: dolt
+    state: latest

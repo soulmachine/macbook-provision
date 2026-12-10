@@ -163,6 +163,7 @@ pre-commit run --all-files
 | cloudflare | Cloudflare CLI：npm 全局 `cf`（依赖 claude-code） |
 | godaddy | GoDaddy 官方 CLI `gddy`（上游 install.sh 校验 sha256 后装入 `~/.local/bin`，按 `gddy update apply` 返回的 previousVersion/newVersion 差异更新）+ 官方 Claude Code 插件 [`gddy@godaddy`](https://github.com/godaddy/cli)（依赖 claude-code） |
 | multica-cli | tap `multica-ai/tap` + brew `multica-ai/tap/multica` |
+| dolt | [Dolt](https://github.com/dolthub/dolt)（可分支、合并的 SQL 数据库）：brew `dolt` |
 | purelymail | Purelymail API CLI（GitHub release 单一二进制装入 `~/.local/bin`，跟随最新 release，无需 cargo）；token 手工放在 `~/.zshenv` |
 | email | Himalaya 邮件 CLI（brew）+ ortie OAuth CLI（GitHub release 二进制装入 `~/.local/bin`，跟随最新 release）+ Proton Mail Bridge（cask）；账号配置手工完成 |
 | macos-connectors | Apple 应用连接器 CLI（来源：[推文](https://x.com/Kevin_Logan/status/2109271248714784841)）：tap `steipete/tap`、`antoniorodr/memo`、`danielhopkins/formulae` 并 `brew trust`；brew `remindctl`（Reminders）、`imsg`（Messages）、`memo`（Notes）、`apple-tools`（`apple-calendar`、`apple-contacts`、`apple-mail`、`apple-maps`、`apple-phone` 等）、`mas`（App Store）；Photos、Find My 无 CLI。各项 macOS 授权（Reminders/Calendar/Contacts 弹窗、终端的完全磁盘访问与自动化）需每台机器手工批准一次，`apple status` 可查看；imsg 的授权用 `imsg-permissions` skill 授予并逐一验证，imsg 升级后按路径的授权会失效，需重跑 |
