@@ -62,6 +62,19 @@
         mv "{{ cua_app }}.cua-new" "{{ cua_app }}"
       changed_when: true
 
+    # A running app keeps the old daemon, and the new CLI refuses it ("is not this app's"), so
+    # `cua mcp` fails. Stop Sparkle first: once the app quits, a pending Sparkle update installs.
+    - name: Restart the app if it was running
+      ansible.builtin.shell: |
+        pgrep -x CuaSpacesMac >/dev/null || exit 0
+        pkill -f 'Sparkle.framework/Versions/B/Autoupdate' || true
+        pkill -f 'Sparkle.framework/Versions/B/Updater' || true
+        "{{ cua_app }}/Contents/MacOS/cua" daemon stop || true
+        pkill -x CuaSpacesMac || true
+        sleep 3
+        open -g "{{ cua_app }}"
+      changed_when: true
+
     - name: Remove the downloaded disk image
       ansible.builtin.file:
         path: "/tmp/{{ cua_app_dmg.name }}"
