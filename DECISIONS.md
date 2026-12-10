@@ -3611,3 +3611,13 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Justification:** a permanent removal task would run every night for a one-time change, which the user rejected for follow-up. The keys go too, because only jev read them. `TYPESAFE_API_KEY` stays for the `typesafe` role's plugins. About 50 orphaned jev servers, some 30+ days old, ignored SIGTERM on mac-studio-m3, dev-server-frank-lume, supermicro and macbook-pro-m3 and needed SIGKILL. lume's `laptop-secrets.sh` sends only non-empty keys, so the nickel laptop keeps its copy of the removed keys. Left on purpose: the GitHub repo and its maintainer cron, the uv cache, the `*.bak-shared-mcp` backups, and archauto/coding-agent's own `jev-register-agents` copy.
 **Outcome:** applied
 **Ref:** macbook-provision e1adb55, ubuntu-provision fdfff66, omarchy-provision 41346c2, coding-agent 41d8930f (Q1537), dot-agents fb44b87
+
+## Q348 — cua/linux-ports-go-further — scope
+
+**Question:** ubuntu-provision (Q92) and omarchy-provision (Q75) ported the `cua` role with more than this repo's: the Cua Spaces app (`.deb` or AppImage, upgraded by the playbook with the app's own updater off), the `cua` CLI in `~/.local/bin`, and `cua connect setup` writing the cua and cua-driver MCP entries and skills into every agent. Bring those back here?
+**Options considered:** port them now / a note only
+**Chosen:** a note only. This role keeps cua-driver, its daemon start and the TCC check.
+**Decided-by:** user (grill, 2026-12-10)
+**Justification:** on macOS the app comes as a cask or `.pkg` with its own TCC and LaunchAgent questions, which deserve their own task.
+**Outcome:** applied
+**Ref:** ubuntu-provision Q92 (e93a33a), omarchy-provision Q75
