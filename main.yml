@@ -155,6 +155,12 @@
         msg: "{{ cua_permissions_missing }}"
       when: cua_permissions_missing is defined
 
+    # A warning, not a failure: sign-in needs a human, and the rest of cua works without it (Q349).
+    - name: Warn that this host is not in a Cua account
+      ansible.builtin.debug:
+        msg: "{{ cua_host_not_enrolled }}"
+      when: cua_host_not_enrolled is defined
+
     - name: Fail when Ego Lite onboarding is pending
       ansible.builtin.fail:
         msg: "{{ ego_browser_onboarding_pending }}"

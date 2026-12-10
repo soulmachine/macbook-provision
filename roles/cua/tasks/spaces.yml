@@ -1,0 +1,145 @@
+---
+# The Cua Spaces app, its bundled `cua` CLI, and the cua and cua-driver MCP entries and skills in
+# every agent, as ubuntu-provision Q92 and omarchy-provision Q75 do on Linux (Q349).
+
+# --- the Cua Spaces app ----------------------------------------------------------
+# There is no Homebrew cask. Upstream's manifest names the latest .dmg with its sha256, the
+# same file install.sh uses.
+- name: Read upstream's release manifest
+  ansible.builtin.uri:
+    url: "{{ cua_manifest_url }}"
+    return_content: true
+  register: cua_manifest
+  # Served as application/octet-stream, so uri leaves .json empty; the next task parses it.
+  check_mode: false
+
+- name: Pick the app's disk image from the manifest
+  ansible.builtin.set_fact:
+    cua_app_dmg: >-
+      {{ (cua_manifest.content | from_json).artifacts
+         | selectattr('component', 'equalto', 'app')
+         | selectattr('platform', 'equalto', 'darwin-' ~ ('arm64' if ansible_facts['architecture'] == 'arm64' else 'x64'))
+         | selectattr('kind', 'equalto', 'dmg') | first }}
+
+# An app someone installed into ~/Applications stays there; otherwise /Applications, as install.sh.
+- name: Look for an app in ~/Applications
+  ansible.builtin.stat:
+    path: "{{ cua_home }}/Applications/Cua Spaces.app"
+  register: cua_app_user
+
+- name: Choose where the app lives
+  ansible.builtin.set_fact:
+    cua_app: "{{ (cua_home ~ '/Applications') if cua_app_user.stat.exists else '/Applications' }}/Cua Spaces.app"
+
+- name: Read the installed app version
+  ansible.builtin.command: /usr/bin/defaults read "{{ cua_app }}/Contents/Info" CFBundleShortVersionString
+  register: cua_app_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install or upgrade the Cua Spaces app
+  when: cua_app_installed.stdout != cua_app_dmg.version
+  block:
+    - name: Download the Cua Spaces disk image
+      ansible.builtin.get_url:
+        url: "{{ cua_app_dmg.url }}"
+        dest: "/tmp/{{ cua_app_dmg.name }}"
+        checksum: "sha256:{{ cua_app_dmg.sha256 }}"
+        mode: "0644"
+
+    # install.sh's own steps: copy beside, then swap, so a failed copy leaves the old app.
+    - name: Copy the app out of the disk image
+      ansible.builtin.shell: |
+        set -euo pipefail
+        mnt=$(mktemp -d)
+        hdiutil attach -nobrowse -readonly -noautoopen -quiet -mountpoint "$mnt" "/tmp/{{ cua_app_dmg.name }}"
+        trap 'hdiutil detach -quiet "$mnt" || hdiutil detach -force -quiet "$mnt"' EXIT
+        src=$(find "$mnt" -maxdepth 1 -name '*.app' | head -n 1)
+        rm -rf "{{ cua_app }}.cua-new"
+        ditto "$src" "{{ cua_app }}.cua-new"
+        rm -rf "{{ cua_app }}"
+        mv "{{ cua_app }}.cua-new" "{{ cua_app }}"
+      changed_when: true
+
+    - name: Remove the downloaded disk image
+      ansible.builtin.file:
+        path: "/tmp/{{ cua_app_dmg.name }}"
+        state: absent
+
+# The playbook owns upgrades: Sparkle reads these user defaults before the Info.plist's,
+# which turn both on.
+- name: Turn off the app's own updater
+  community.general.osx_defaults:
+    domain: com.trycua.spaces.macos
+    key: "{{ item }}"
+    type: bool
+    value: false
+  loop:
+    - SUEnableAutomaticChecks
+    - SUAutomaticallyUpdate
+
+# --- the cua CLI ------------------------------------------------------------------
+# The app bundles its CLI next to its own binary, with cua-vz and cua-netgw.
+- name: Link the app's cua CLI into ~/.local/bin
+  ansible.builtin.file:
+    src: "{{ cua_app }}/Contents/MacOS/cua"
+    dest: "{{ cua_bin }}"
+    state: link
+    force: true
+
+# --- MCP entries and skills in every agent ------------------------------------------------
+# Re-run only when something new could change what they write, or when the ledger names other
+# commands (cua-driver's installer points at a versioned folder). No --force: a skill folder
+# the skills role (agent-sync) put there stays.
+- name: Read the agent-setup ledger before connecting
+  ansible.builtin.stat:
+    path: "{{ cua_agent_setup_ledger }}"
+    checksum_algorithm: sha256
+  register: cua_ledger_before
+
+- name: Read the agent-setup ledger's MCP commands
+  ansible.builtin.slurp:
+    src: "{{ cua_agent_setup_ledger }}"
+  register: cua_ledger_raw
+  failed_when: false
+
+- name: Connect cua and cua-driver to every agent
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - "{{ cua_bin }} connect setup --agents all --yes --mcp-command {{ cua_bin }}"
+    - "{{ cua_bin }} connect setup --cua-driver --agents all --yes --mcp-command {{ cua_driver_bin }}"
+  changed_when: false
+  when: >-
+    not cua_ledger_before.stat.exists
+    or ('"' ~ cua_bin ~ '"') not in (cua_ledger_raw.content | default('') | b64decode)
+    or ('"' ~ cua_driver_bin ~ '"') not in (cua_ledger_raw.content | default('') | b64decode)
+    or cua_app_installed.stdout != cua_app_dmg.version
+    or _cua_version_after.stdout != _cua_version_before.stdout
+
+- name: Read the agent-setup ledger after connecting
+  ansible.builtin.stat:
+    path: "{{ cua_agent_setup_ledger }}"
+    checksum_algorithm: sha256
+  register: cua_ledger_after
+  changed_when: cua_ledger_after.stat.checksum | default('') != cua_ledger_before.stat.checksum | default('')
+
+# --- sign-in --------------------------------------------------------------------------
+# `cua auth login` needs a browser or a device code, and `cua host setup` a one-time pair code,
+# so a human finishes this. main.yml's post_tasks repeat the warning; it does not fail the play.
+- name: Check whether this host is in a Cua account
+  ansible.builtin.stat:
+    path: "{{ cua_host_json }}"
+  register: cua_host
+
+- name: Record that this host is not in a Cua account
+  ansible.builtin.set_fact:
+    cua_host_not_enrolled: >-
+      This host is not in a Cua account. Run `cua auth login && cua host setup`
+      (or `cua host setup --pair <code>` with a code from `cua host pair` on an enrolled device).
+  when: not cua_host.stat.exists
+
+- name: Report that this host is not in a Cua account
+  ansible.builtin.debug:
+    msg: "{{ cua_host_not_enrolled }}"
+  when: not cua_host.stat.exists

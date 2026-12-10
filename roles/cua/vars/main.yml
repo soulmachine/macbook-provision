@@ -1,5 +1,10 @@
 ---
 cua_home: "{{ lookup('env', 'HOME') }}"
 cua_driver_bin: "{{ cua_home }}/.local/bin/cua-driver"
+cua_bin: "{{ cua_home }}/.local/bin/cua"
+# Upstream's own manifest: the latest app and CLI versions, with a sha256 per artifact.
+cua_manifest_url: https://github.com/trycua/cua/releases/download/cua-install-latest/release-artifacts.json
+cua_agent_setup_ledger: "{{ cua_home }}/.cua/agent-setup.json"
+cua_host_json: "{{ cua_home }}/.cua/host/host.json"
 cua_containerization_root: "{{ cua_home }}/.cua/vmm/containerization"
 cua_containerization_bin: /opt/homebrew/bin/container

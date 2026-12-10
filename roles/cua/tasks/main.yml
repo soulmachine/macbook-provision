@@ -147,6 +147,22 @@
     gather_subset: architecture
   when: ansible_facts['architecture'] is not defined
 
+# The app needs macOS 26 (LSMinimumSystemVersion); an older Mac keeps cua-driver only.
+- name: Read the macOS version
+  ansible.builtin.command: sw_vers -productVersion
+  register: _cua_macos
+  changed_when: false
+  check_mode: false
+
+- name: Install the Cua Spaces app, its CLI and the agents' cua entries
+  ansible.builtin.include_tasks: spaces.yml
+  when: _cua_macos.stdout is version('26', '>=')
+
+- name: Report that the Cua Spaces app was skipped
+  ansible.builtin.debug:
+    msg: "Skipping the Cua Spaces app: it needs macOS 26, and this Mac runs {{ _cua_macos.stdout }}."
+  when: _cua_macos.stdout is version('26', '<')
+
 # Apple container runs on Apple silicon only, as in the apple-container role.
 - name: Let Cua Spaces' containerization runtime share Apple container's services
   ansible.builtin.include_tasks: apple-container.yml

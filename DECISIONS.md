@@ -3621,3 +3621,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Justification:** on macOS the app comes as a cask or `.pkg` with its own TCC and LaunchAgent questions, which deserve their own task.
 **Outcome:** applied
 **Ref:** ubuntu-provision Q92 (e93a33a), omarchy-provision Q75
+
+## Q349 — cua/spaces-app-and-connect — feature
+
+**Question:** Q348 left the Linux ports' Cua Spaces app, CLI and `cua connect` steps out of this role. Frank then asked for them here too (2026-12-10).
+**Options considered:** app from `install.sh --app-only` / from the manifest's `.dmg` or `.pkg`; CLI from install.sh's tarball / the app's bundled `Contents/MacOS/cua`
+**Chosen:** On macOS 26 or later (the app's `LSMinimumSystemVersion`), `roles/cua/tasks/spaces.yml` installs the latest `.dmg` named in upstream's `release-artifacts.json` (sha256-checked) with install.sh's own copy-beside-then-swap steps, into `~/Applications` when an app is already there, else `/Applications`; it runs only when `CFBundleShortVersionString` differs. It turns Sparkle off with user defaults (`com.trycua.spaces.macos` `SUEnableAutomaticChecks`, `SUAutomaticallyUpdate` false), since the Info.plist turns both on and the playbook owns upgrades. It links `~/.local/bin/cua` to the bundled CLI and runs `cua connect setup` (plain and `--cua-driver`, `--mcp-command` in `~/.local/bin`, no `--force`) when a version changed, the ledger is missing or it names other commands. Sign-in stays manual; post_tasks warns without failing. cua-driver, its daemon start and the TCC check are unchanged. No LaunchAgent: `cua host setup` writes its own.
+**Decided-by:** user (asked 2026-12-10); agent for the details, matching ubuntu-provision Q92 and omarchy-provision Q75
+**Justification:** no Homebrew cask exists (only `cuadriver`). The `.dmg` needs no sudo and is what install.sh installs. The bundle carries the CLI with `cua-vz` and `cua-netgw`, so a second CLI from the tarball is not needed. Read from the 0.41.68 `.dmg`'s Info.plist on supermicro; not yet run on a Mac.
+**Outcome:** assumed (untested on a Mac at commit time)
+**Ref:** (this commit); Q348; ubuntu-provision Q92, omarchy-provision Q75
+**Supersedes:** Q348
