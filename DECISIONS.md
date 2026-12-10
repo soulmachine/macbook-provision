@@ -3632,3 +3632,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** applied. First run on mac-mini-m6 (macOS 27.2.1), 2026-12-10: the app went from 0.41.59 to 0.41.68, Sparkle was turned off, the link already existed, and `cua connect setup` re-ran; the second run changed nothing. One gap fixed in the same session: the app was running, so its old daemon stayed up and the new CLI refused it ("the running cua daemon … is not this app's"), and the `cua` MCP entry failed to connect. A Sparkle updater from before Sparkle was turned off was also waiting to install on quit. The upgrade block now restarts a running app: it stops Sparkle, runs `cua daemon stop`, quits CuaSpacesMac and reopens it. Done by hand on m6 the same way, after which both MCP entries connect; the new task itself runs only at the next upgrade.
 **Ref:** (this commit); Q348; ubuntu-provision Q92, omarchy-provision Q75
 **Supersedes:** Q348
+
+## Q350 — cua/restart-only-without-running-spaces — deviation
+
+**Question:** Q349's restart after an app upgrade (ab0a65a) runs `cua daemon stop` and quits the app whenever the app is open. The daemon is the parent of every running local Space's VM, and m2 provides Spaces. Keep it unconditional?
+**Options considered:** always restart / restart only when no local Space runs
+**Chosen:** the restart runs only when `cua spaces ls --json` shows no running local Space; otherwise the role warns with the Space ids and the manual steps, as ubuntu-provision Q93 and omarchy-provision Q76 do.
+**Decided-by:** agent (syncing the Linux ports, 2026-12-10)
+**Justification:** a restart under a running Space cuts its VM's power. Tested on supermicro (Linux) with a running microVM: the guard skipped the restart and the daemon kept its pid. Not yet run on a Mac.
+**Outcome:** assumed
+**Ref:** (this commit); Q349; ubuntu-provision Q93 (2437ad6), omarchy-provision Q76 (01cf16f)
+**Supersedes:** —

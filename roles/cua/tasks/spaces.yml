@@ -64,6 +64,31 @@
 
     # A running app keeps the old daemon, and the new CLI refuses it ("is not this app's"), so
     # `cua mcp` fails. Stop Sparkle first: once the app quits, a pending Sparkle update installs.
+    # The daemon is also the parent of every running local Space's VM, so it is restarted only
+    # when none runs (ubuntu-provision Q93).
+    - name: List the Spaces before restarting the app
+      ansible.builtin.command: "{{ cua_app }}/Contents/MacOS/cua spaces ls --json"
+      register: cua_spaces_ls
+      changed_when: false
+      failed_when: false
+
+    - name: Find the local Spaces that are running
+      ansible.builtin.set_fact:
+        cua_running_spaces: >-
+          {{ ((cua_spaces_ls.stdout | default('', true) or '{}') | from_json).spaces | default([])
+             | selectattr('provider', 'equalto', 'local')
+             | selectattr('power_state', 'equalto', 'running')
+             | map(attribute='id') | list }}
+
+    - name: Report that the cua daemon still runs the old version
+      ansible.builtin.debug:
+        msg: >-
+          Cua Spaces was upgraded, but these Spaces are running, so the app and the daemon that
+          hosts them were left on the old version: {{ cua_running_spaces | join(', ') }}.
+          `cua mcp` may refuse it until it restarts. Stop them (`cua spaces stop <id>`), then
+          quit and reopen Cua Spaces.
+      when: cua_running_spaces | length > 0
+
     - name: Restart the app if it was running
       ansible.builtin.shell: |
         pgrep -x CuaSpacesMac >/dev/null || exit 0
@@ -74,6 +99,7 @@
         sleep 3
         open -g "{{ cua_app }}"
       changed_when: true
+      when: cua_running_spaces | length == 0
 
     - name: Remove the downloaded disk image
       ansible.builtin.file:
