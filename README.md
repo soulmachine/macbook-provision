@@ -114,7 +114,7 @@ pre-commit run --all-files
 | git-hooks | 全局 `core.hooksPath` 指向 `~/.config/git/hooks`：一个脚本链接成每个 hook 名；`pre-commit` 对暂存的 `.py` 文件跑 `uvx ty check --ignore import-not-found`，有错误就拦下提交（`--no-verify` 跳过），uvx 或 ty 跑不起来时只警告放行；每个 hook 名随后交给仓库自己的 `.git/hooks/<名>`，有 LFS 对象的仓库交给 `git lfs`（Q333） |
 | mise | 运行时版本管理器（由 bootstrap.sh 独立安装）；本 role 用 `mise self-update` 保持其最新，go、nodejs、jdk 都建立在它之上 |
 | go | Go 语言（通过 mise 安装） |
-| nodejs | Node.js（通过 mise 安装）；`mise upgrade node` 换上的新 Node 里没有任何 npm 全局包（它们留在旧 Node 下，旧 Node 随后被 mise 清理），本 role 先记下再按原版本装回，所以手动升级 Node 请跑 `ansible localhost -m include_role -a name=nodejs`，不要直接 `mise upgrade node` |
+| nodejs | Node.js（通过 mise 安装）；`mise upgrade node` 换上的新 Node 里没有任何 npm 全局包（它们留在旧 Node 下，旧 Node 随后被 mise 清理），本 role 先记下再按原版本装回，所以手动升级 Node 请跑 `ansible localhost -m include_role -a name=nodejs`，不要直接 `mise upgrade node`；每次运行还会找出缺少命令链接的 npm 全局包（升级中途被打断时 npm 只解压了一半），卸载后按原版本重装 |
 | bun | Bun JavaScript 运行时 |
 | rust | Rust 工具链（通过官方 rustup 安装；额外含 rust-src、rust-analyzer 组件） |
 | jdk | JDK（通过 mise 安装） |

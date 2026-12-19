@@ -22,7 +22,7 @@ password, so `ask-always-on-agent` reaches them over the LAN and tailnet (coding
 goes through the same reload. Pairing (`paseo daemon pair`) stays manual, because the pairing link is
 a per-host secret.
 
-Six things are easy to get wrong:
+Seven things are easy to get wrong:
 
 - **macOS privacy grants follow the program launchd starts.** On a host in `vars/main.yml`'s
   `paseo_node_launch_hosts` (mac-mini-m6), launchd starts mise's `lts` node, which loads
@@ -36,10 +36,14 @@ Six things are easy to get wrong:
   replaces that line.
 - **`paseo` is launched by name, through a login shell, on purpose.** The nodejs role's
   `mise upgrade node` deletes the old Node version, and the npm global with it. The daemon's workers
-  run on the full path of the Node they started on, so even a running daemon breaks. The paseo role
-  then sees `@getpaseo/cli` go from absent to present, and the reload starts the daemon on the new
-  Node. A mise pin would not help: a Node upgrade breaks it the same way, and with Paseo's version
-  unchanged nothing would trigger a restart.
+  run on the full path of the Node they started on, so even a running daemon breaks. The nodejs role
+  reinstalls `@getpaseo/cli` on the new Node first, so the version diff sees no change. The paseo role
+  therefore also reloads when `paseo daemon status` reports a `daemonNode` other than the current
+  `node`. A mise pin would not help: a Node upgrade breaks it the same way.
+- **A Node upgrade cut short leaves Paseo broken on the new Node.** On m6 on 2026-12-19 the playbook
+  was killed during the nodejs role's reinstall. npm left `@getpaseo/cli` with files missing and no
+  `paseo` command, and the daemon then failed with `ERR_MODULE_NOT_FOUND`. The nodejs role now checks
+  on every run for npm globals without their commands, and reinstalls them.
 - **Every change leaves the daemon stopped or on deleted code.** The cask's uninstall stanza runs
   `paseo daemon stop --force`, an npm install replaces its files, and the pin removal prunes the tree
   it was launched from. `mise unuse` only edits the config, so `mise prune` follows it. So any change,

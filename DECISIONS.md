@@ -3643,3 +3643,25 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** assumed
 **Ref:** (this commit); Q349; ubuntu-provision Q93 (2437ad6), omarchy-provision Q76 (01cf16f)
 **Supersedes:** —
+
+## Q351 — nodejs/repair-globals-without-commands — deviation
+
+**Question:** On 2026-12-19 m6's playbook was killed during the nodejs role's reinstall of npm globals onto the new Node 26.15.1. npm left 23 package folders with no command links, and Paseo had files missing. `npm ls -g` lists such a package and a same-version `npm install -g` skips it, so the next run would not repair them: `paseo`, `opencode`, `copilot` and the rest failed with "not provided by the active node", and the Paseo daemon stayed down. How should the role recover?
+**Options considered:** leave it to the next Node upgrade / `npm rebuild -g` (relinks commands but does not restore missing files) / on every run, find globals whose `package.json` `bin` commands are missing from `npm prefix -g`/bin, then `npm uninstall -g` and `npm install -g` them at the same version
+**Chosen:** the last. `roles/nodejs/files/npm-globals-without-bins.js` lists them (bare name when `package.json` is unreadable, which installs the latest), and the role uninstalls and installs them again. It runs on every run, after the upgrade reinstall.
+**Decided-by:** agent (Frank asked for a permanent fix, 2026-12-19)
+**Justification:** npm links commands only after it has unpacked every package, so a missing command is the sign of an interrupted install. The uninstall touches only packages that were already broken. Run on m6: it repaired all 22 left after Paseo was fixed by hand, and a second run changed nothing. The detector reports nothing on healthy Node 26.15.0 and on supermicro. Not covered: a run killed before npm wrote any folder leaves the globals out of the new Node, as before.
+**Outcome:** applied
+**Ref:** (this commit); ubuntu-provision Q94
+**Supersedes:** —
+
+## Q352 — paseo/reload-on-stale-node — deviation
+
+**Question:** The paseo role reloaded the daemon after a Node upgrade only because `@getpaseo/cli` went from absent to present. Since the nodejs role reinstalls it on the new Node first, that diff is empty, and the daemon stays on the old Node until it is pruned or something restarts it. Add a trigger?
+**Options considered:** keep the version diff only / also reload when `paseo daemon status --json` reports a `daemonNode` other than the current `node -p process.execPath`
+**Chosen:** the second. A stopped daemon reports no `daemonNode` and does not trigger it; launchd's KeepAlive starts it on the current Node.
+**Decided-by:** agent (2026-12-19)
+**Justification:** the role's README already intends the reload after a Node upgrade; this restores it. Cost: the reload kills the daemon's running agents, once, on the run after each Node upgrade, which the old Node's prune would cause anyway. Probe tested on m6 both ways (current Node: nothing, Node 26.15.0: `stale`); the full role was not run, because it would have restarted m6's daemon.
+**Outcome:** assumed
+**Ref:** (this commit); ubuntu-provision Q95
+**Supersedes:** —

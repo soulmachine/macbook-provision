@@ -153,6 +153,20 @@
       failed_when: paseo_agent_loaded.rc not in [0, 113]
       check_mode: false
 
+    # The nodejs role reinstalls @getpaseo/cli on a new Node before this role runs, so the version
+    # diff above sees no change after a Node upgrade, and the daemon stays on the old Node until
+    # mise prunes it. So also reload when the running daemon's Node is not the current one.
+    # A stopped daemon reports no daemonNode; launchd's KeepAlive restarts it on the current Node.
+    - name: Read whether the Paseo daemon runs on an old Node
+      ansible.builtin.shell: |
+        set -o pipefail
+        d=$(paseo daemon status --json 2>/dev/null | jq -r '.daemonNode // empty')
+        if [ -n "$d" ] && [ "$d" != "$(node -p process.execPath)" ]; then echo stale; fi
+      register: paseo_daemon_node
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
     # Reload on any change above. A relay change needs it to take effect, and each of
     # the others leaves the daemon stopped or running deleted code: the cask's uninstall
     # stanza runs `paseo daemon stop --force`, an npm install replaces its files, and
@@ -179,6 +193,7 @@
         paseo_agent_loaded.rc != 0 or paseo_agent_plist is changed or paseo_relay_set is changed
         or paseo_port_set is changed
         or paseo_cask is changed or paseo_cli_after is changed or paseo_mise_pin is changed
+        or paseo_daemon_node.stdout == 'stale'
 
     # A loaded agent is not a running daemon. archs-mac-mini's crash-looped for a week
     # (`Failed to acquire PID lock`, exit 1 every ThrottleInterval) while `launchctl print`
