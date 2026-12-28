@@ -8,3 +8,6 @@ cua_agent_setup_ledger: "{{ cua_home }}/.cua/agent-setup.json"
 cua_host_json: "{{ cua_home }}/.cua/host/host.json"
 cua_containerization_root: "{{ cua_home }}/.cua/vmm/containerization"
 cua_containerization_bin: /opt/homebrew/bin/container
+# cua's built-in Linux runtime: a colima VM run by the lima it bundles.
+cua_lima_home: "{{ cua_home }}/.cua/runtimes/linux/vm/_lima"
+cua_colima_instance: colima-cua

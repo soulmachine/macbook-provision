@@ -167,3 +167,6 @@
 - name: Let Cua Spaces' containerization runtime share Apple container's services
   ansible.builtin.include_tasks: apple-container.yml
   when: ansible_facts['architecture'] == "arm64"
+
+- name: Keep the trim of cua's colima VM disks frequent
+  ansible.builtin.include_tasks: colima-fstrim.yml

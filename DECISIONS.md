@@ -3665,3 +3665,14 @@ The task file lives outside this repo (`~/coworker/.openroutine/update-packages.
 **Outcome:** assumed
 **Ref:** (this commit); ubuntu-provision Q95
 **Supersedes:** —
+
+## Q353 — cua/colima-fstrim — deviation
+
+**Question:** cua's colima VM mounts its data disk without discard. The guest's stock `fstrim.timer` runs weekly with `--listed-in /etc/fstab`, which never reaches that disk, so the blocks the warm pool frees stay allocated on the host. On 2026-12-27 that filled mac-mini-m6's disk and aborted the data disk's journal (coding-agent Q1600, Q1601). Should the cua role fix this in the guest?
+**Options considered:** leave it as a one-off fix on m6 / add drop-ins in the guest from this role / remount with discard (colima's provisioning remounts at each start, so this does not last)
+**Chosen:** the new `tasks/colima-fstrim.yml` writes two drop-ins through the bundled `limactl shell`: `fstrim.timer` every 10 min, and `fstrim.service` with `fstrim --all`. A script in `files/colima-fstrim.sh` writes a file only when its content differs, prints CHANGED when it does, and then reloads the timer. A stopped VM is only reported, never started, because cua starts it on demand.
+**Decided-by:** human (asked for it in this role); agent (the mechanism, and skipping a stopped VM)
+**Justification:** the drop-ins live on the guest's root disk, so a VM restart keeps them and a recreated VM gets them back on the next run with the VM up. m6 and m2 have the VM; m3 and archs-mac-mini do not, so the role does nothing there. ubuntu-provision and omarchy-provision need no change: cua on Linux runs no colima VM (supermicro has no `~/.cua/runtimes`).
+**Outcome:** applied. Tested on m6 with `include_role tasks_from=colima-fstrim`: with the VM stopped, it only reports. With the VM running, the first run changed (it replaced the hand-written drop-ins), the second did not, and `--check` writes nothing and reports nothing. ansible-lint passes. The full role was not run, because it would also update cua-driver and the app. m2 gets the drop-ins on its next nightly run, if its VM is up then.
+**Ref:** (this commit); coding-agent Q1600, Q1601
+**Supersedes:** —

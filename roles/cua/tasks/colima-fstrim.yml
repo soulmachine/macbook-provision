@@ -1,0 +1,67 @@
+---
+# cua's built-in Linux runtime is a colima VM. Its data disk (`vdb1`, the storage for Docker and
+# containerd) is mounted without discard. The guest's stock fstrim.timer runs weekly with
+# `--listed-in /etc/fstab`, and that list stops at fstab, so it never trims the data disk. Blocks
+# the warm pool frees therefore stay allocated in the host's sparse disk file. On 2026-12-27 that
+# filled mac-mini-m6's disk, the data disk's journal aborted, and the containers got I/O errors
+# (coding-agent Q1600, Q1601; Q353 here). These drop-ins trim every mounted file system every 10 min.
+# They live on the guest's root disk: a VM restart keeps them, a recreated VM loses them, and the
+# next run writes them again. A stopped VM is left alone, because cua starts it on demand.
+
+- name: Look for cua's colima VM
+  ansible.builtin.stat:
+    path: "{{ cua_lima_home }}/{{ cua_colima_instance }}"
+  register: _cua_colima_vm
+
+- name: Trim the colima VM's disks every 10 min
+  when: _cua_colima_vm.stat.exists
+  block:
+    - name: Find the lima that cua bundles
+      ansible.builtin.find:
+        paths: "{{ cua_home }}/.cua/runtimes/linux"
+        patterns: "colima-*"
+        file_type: directory
+      register: _cua_colima_dirs
+
+    # The newest bundle, in case an upgrade left an old one beside it.
+    - name: Pick the bundled limactl
+      ansible.builtin.set_fact:
+        _cua_limactl: "{{ (_cua_colima_dirs.files | sort(attribute='mtime') | last).path }}/lima/bin/limactl"
+
+    - name: Read whether the colima VM is running
+      ansible.builtin.command:
+        argv: ["{{ _cua_limactl }}", list, --json, "{{ cua_colima_instance }}"]
+      environment:
+        LIMA_HOME: "{{ cua_lima_home }}"
+      register: _cua_colima_list
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Decide whether the colima VM is running
+      ansible.builtin.set_fact:
+        _cua_colima_running: "{{ (_cua_colima_list.stdout | default('{}', true) | from_json).status | default('') == 'Running' }}"
+
+    - name: Write the fstrim drop-ins in the VM
+      ansible.builtin.command:
+        argv: ["{{ _cua_limactl }}", shell, "{{ cua_colima_instance }}", sudo, sh, -s]
+        stdin: "{{ lookup('ansible.builtin.file', 'colima-fstrim.sh') }}"
+      environment:
+        LIMA_HOME: "{{ cua_lima_home }}"
+      register: _cua_fstrim
+      changed_when: "'CHANGED' in _cua_fstrim.stdout"
+      # cua may stop an idle VM at any moment; the report below covers that.
+      failed_when: false
+      when: _cua_colima_running | bool
+
+    - name: Report that the colima VM is stopped
+      ansible.builtin.debug:
+        msg: The colima VM is stopped, so its fstrim drop-ins were not checked; the next run with the VM up will.
+      when: not (_cua_colima_running | bool)
+
+    - name: Report that writing the fstrim drop-ins failed
+      ansible.builtin.debug:
+        msg: >-
+          Writing the fstrim drop-ins in the colima VM failed (rc {{ _cua_fstrim.rc }}):
+          {{ (_cua_fstrim.stderr_lines | default([]))[-3:] | join(' ') }}
+      when: _cua_fstrim is not skipped and _cua_fstrim.rc != 0
