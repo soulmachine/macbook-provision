@@ -13,6 +13,18 @@
     state: present
     install_options: adopt
 
+# `state: present` trusts Homebrew's record, which outlives an app deleted from /Applications: on
+# 2026-12-29 mac-mini-m6 had the record but no app, so the role passed and left codex a dead link.
+- name: Check that ChatGPT.app is on disk
+  ansible.builtin.stat:
+    path: /Applications/ChatGPT.app
+  register: codex_chatgpt_app
+
+- name: Reinstall ChatGPT.app when Homebrew lists it but the app is gone
+  ansible.builtin.command: brew reinstall --cask chatgpt
+  when: not codex_chatgpt_app.stat.exists
+  changed_when: true
+
 # A host that runs Codex's managed app-server daemon has a standalone package, and each of its
 # auto-updates re-links ~/.local/bin/codex to that package. There the role uses the same target as
 # the updater, so the two stop undoing each other every night (DECISIONS Q328).
